@@ -1,0 +1,66 @@
+name: Bug Report
+description: Report an installation, Docker runtime, MCP tool, or delivery issue (redact secrets first)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### ⚠️ Privacy & Security Notice (Read Before Submitting)
+        **Never paste** vendor API keys (`sk-...`, `AIza...`, etc.), `STUDIO_API_TOKEN`, license keys (`AIVP-`/`AIVS-`), order receipts, full local username paths, or private scripts/footage.
+        - For orders, license rebinding, invoicing, or security vulnerabilities, do **not** open a public issue—email `support@ribbonreel.com`.
+        - If `http://127.0.0.1:8790` is unreachable, try running `bash doctor.sh --fix --lang en` (Windows: `.\doctor.ps1 -Fix -Lang en`) first.
+
+  - type: input
+    id: version
+    attributes:
+      label: RibbonReel Version
+      description: Found in the Web Console header or at `http://127.0.0.1:8790/api/v1/studio/capabilities`
+      placeholder: "e.g. v1.0.65"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating System & Architecture
+      placeholder: "e.g. macOS 15 arm64 / Windows 11 x64 + WSL2 / Ubuntu 24.04 x64"
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: AI Client (if applicable)
+      placeholder: "e.g. Claude Code / Codex / Cursor / Windsurf / Antigravity / Gemini CLI / Web Console only"
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce & Observed Behavior
+      description: Describe the action or MCP tool call, expected behavior, and actual error (do not paste private scripts)
+      placeholder: |
+        1. Action or MCP tool called...
+        2. Expected behavior: ...
+        3. Actual behavior: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Diagnostic Output or Log Tail (Optional)
+      description: Confirm all tokens, API keys, license keys, emails, and local usernames are removed
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy Redaction Confirmation
+      options:
+        - label: I confirm this report contains no API keys, STUDIO_API_TOKEN, license keys, order IDs, or private scripts/footage
+          required: true

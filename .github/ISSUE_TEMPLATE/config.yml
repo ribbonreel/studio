@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: RibbonReel Website & Install Kit (ribbonreel.com)
+    url: https://ribbonreel.com/
+    about: Download the auditable install kit, explore all 10 production verticals, pricing, and /llms.txt
+  - name: Security Policy & Threat Model
+    url: https://github.com/ribbonreel/studio/blob/main/SECURITY.md
+    about: Local-first container boundary, Perpetual Fallback offline graduation, and private security reporting (support@ribbonreel.com)
+  - name: Licensing, Orders & Support
+    url: https://ribbonreel.com/#pricing
+    about: Community ($0), 30-Day Pass ($19), Pro ($99 Founding), Studio 3 Seats ($249 Founding) — email support@ribbonreel.com for orders, invoicing, or GPLv2 source requests

@@ -1,0 +1,51 @@
+name: Feature Request
+description: Propose a new video workflow, model provider, MCP client integration, or UX improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement! Check `ROADMAP.md` and existing Issues first; if a similar request exists, add a 👍 reaction and share your workflow in a comment.
+        **Privacy reminder**: Never paste API keys, license keys, order IDs, or confidential scripts.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Vertical
+      options:
+        - AI Comics & Multi-Style Animation
+        - Live-Action Short Dramas & Multi-Episode Series
+        - Raw-Footage Auto Rough-Cut & NLE Export (.otio / .xmeml)
+        - Reference Remake / E-Commerce UGC / 12-Language Localization
+        - Documentaries & Visual Essays
+        - MCP Tools & AI Client Integration (Claude Code / Codex / Cursor / Windsurf / etc.)
+        - Global BYOK Model Providers & Cost Forecasting
+        - Install Kit, Upgrade & Web / Mobile Review Console
+        - Documentation, Recipes & Localization
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Production Use Case
+      description: Share your target platform, video duration, AI client, or workflow bottleneck
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior or Solution
+      description: Describe the expected MCP parameters, provider capability, or UI flow
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy Confirmation
+      options:
+        - label: I confirm this request contains no API keys, tokens, license keys, or private confidential content
+          required: true

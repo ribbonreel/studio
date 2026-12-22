@@ -1,0 +1,59 @@
+# RibbonReel Changelog
+
+User-facing release notes for **RibbonReel** commercial container images (`ghcr.io/ribbonreel/studio:latest`). Machine-readable latest manifest: [`https://ribbonreel.com/v1/updates/manifest.json`](https://ribbonreel.com/v1/updates/manifest.json).
+
+Upgrade safely without losing projects, assets, or encrypted keys:
+
+```bash
+bash upgrade.sh --lang en                                     # macOS / Linux
+powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
+```
+
+---
+
+## v1.0.65 (2026-12-22)
+
+- **RibbonReel Global Launch & Compliance Pages**: Launched `https://ribbonreel.com` with global English landing copy, USD licensing, Terms/Privacy/Refund policy pages, and machine-readable `/llms.txt`.
+- **Universal BGM Taxonomy & Audio DSP Hardening**: Generalized BGM taxonomy matching, stopword-immune ranking, online audio hunter gating, and zero-dialogue audio mixing DSP fixes.
+
+## v1.0.64 (2026-12-22)
+
+- **Zero-Python Pure-Go Single Container**: Removed all residual Python helper scripts from the runtime image, shipping a 100% pure-Go core (`CGO_ENABLED=0`) alongside standalone `ffmpeg`/`ffprobe`, `whisper-cli`, and `typst` for smaller images, faster cold starts, and cleaner security audits.
+- **Unified `fal.ai` Video & Image Drivers**: Added first-class `fal.ai` video and image generation support for global BYOK workflows.
+
+## v1.0.63 (2026-12-22)
+
+- **Unified Post-Production & Two-Stage Compositor**: Expanded multi-track timeline editing, color grading filters, partial frame preview, SFX spotting, Typst info cards (key-point cards, quote cards, progress bars, end CTA cards), Web Console multi-track inspector, and DaVinci Resolve (`.otio`) / Premiere Pro (`.xmeml`) multi-track exports.
+- **5-Layer Reverse-Shot Spatial Continuity Gate**: Enforced opposite-wall and camera-angle continuity checks across structured spatial briefs, asset import validation, preflight blocking, and side-by-side frame review to eliminate dialogue cut continuity errors.
+
+## v1.0.60 (2026-12-22)
+
+- **Interactive MCP Model Advisor & Workflow Guardrails**: Improved scenario-based model recommendations (filtering excluded models, cross-slot deduplication, `$0`-video-render 2.5D `motion_comic` recommendations), truthful budget estimates when no video slot is configured, and zero-shot project preflight blocking.
+- **Seamless Console Links**: Added one-click authenticated links from MCP responses and adjustable storyboard card widths in the Web Console.
+
+## v1.0.59 (2026-12-22)
+
+- **Mobile LAN Review Console (PWA)**: Added opt-in LAN mobile QR pairing (`STUDIO_BIND_HOST=0.0.0.0`), 5-minute one-time pairing codes, read-only review links, and a mobile PWA review layout.
+
+## v1.0.58 (2026-12-22)
+
+- **Perpetual Fallback Offline Graduation & Anti-Abuse Hardening**: Standardized the 7-day free Pro trial (no credit card), rolling 30-day online refresh lease during the active 1-year term, 14-day post-expiry grace, and automatic graduation to a permanent offline Perpetual Fallback envelope (`LeaseUntil` omitted) once a 1-year license completes.
+
+## v1.0.57 (2026-12-22)
+
+- **Mandatory Visual Audit Gate**: Supports direct visual inspection by multimodal AI clients or a dedicated cloud VLM (with same-vendor API key reuse).
+- **Delivery & Windows Ops**: Auto-export finished masters to `./outputs/`, paginated review for >6-shot projects, adaptive thumbnail compression, and native Windows `upgrade.ps1` / `doctor.ps1`.
+
+## v1.0.49 – v1.0.56 (2026-12-22)
+
+- **Self-Healing Diagnostics**: Added `doctor.sh --fix` for macOS/Linux (Docker autostart + container restart policy repair) and detached Windows Docker Desktop startup in `install.ps1` to avoid terminal job-object teardown.
+- **Per-Shot Concurrent Isolation & Voice Audition**: Isolated single-shot QC retries during parallel renders, exposed `AIVIDEO_PIPELINE__*` concurrency knobs, and added character/narration voice auditioning in the Web Console.
+
+## v1.0.21 – v1.0.48 (2026-12-21)
+
+- **10 Verticals & 7 Locked Animation Styles**: Completed all 7 non-photorealistic style presets (`manju_2d_cel`, `anime_2d_jp`, `guoman_3d_cg`, `webtoon_manhwa`, `ink_wash_guofeng`, `clay_stopmotion`, `pixar_3d_stylized`) and 9:16 vertical safe zones across 11 global & regional platforms.
+- **Zero-Key Raw-Footage Rough-Cut & NLE Export**: Shipped local Whisper `paper_edit` (silence/stumble removal, cold-open hook, eye-line punch-ins), pure real-footage zero-AI-watermark delivery, DaVinci Resolve (`.otio`) & Premiere Pro (`.xmeml`) export, `$0`-render `ab_hook_matrix`, 12-language `localize`, and 0-key CC0/CC-BY `hunt_audio`.
+
+## v1.0.6 – v1.0.20 (2026-12-20)
+
+- **Bundled Whisper & Reference Remake**: Shipped `whisper-cli` + `ggml-base-q5_1.bin` inside the container, offline `reference_remake` decomposition & 4-dimension fidelity compare, `$0`-video-render 2.5D motion comics, cross-platform `install.sh` / `install.ps1`, and opt-out `DO_NOT_TRACK=1`.

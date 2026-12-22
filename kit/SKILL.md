@@ -1,0 +1,366 @@
+---
+name: aivideo-director
+description: >-
+  Drive your local Docker AI Video Studio over Streamable HTTP MCP (16 tools)
+  to direct episodes & multi-episode series, configure models, edit timelines,
+  import images/video/audio clips, export finished deliverables, and auto-diagnose,
+  repair autostart, and restart the service whenever http://127.0.0.1:8790/ or
+  MCP is unreachable.
+---
+
+# AI Video Studio — 商业版 AI 导演操作手册（16 个 MCP 工具）
+
+> **强制铁律（每次建项目 / 出图 / 跑片必守）**：绝不只丢一个裸 `project_id` 给用户！只要创建了项目/剧集或启动了流水线，**第一条回复必须原样附上 MCP 返回的完整可点击 `web_url`**（已自动携带免密直达参数，切勿截断 `?token=...`，用户点开即免输口令自动登录；若跑在局域网/虚拟机则换成宿主机 IP）；每生成定妆照、首帧或封面，必须同步附 `media_url` / 预览图让用户当场看效果！
+
+Web 审片台（`http://127.0.0.1:8790`）用于看片、审核分镜、试听配乐、预览抖音/小红书手机真机效果、导出 `deliverable.zip` 和生成只读审片链接；所有创作、改剧本、修镜头、导入素材和触发渲染全部通过 MCP（`http://127.0.0.1:8790/mcp`）完成。
+
+## 0. 看台无法访问自检与自动修复（`http://127.0.0.1:8790/` 不可达必走）
+
+**触发条件**：只要用户反馈 `http://127.0.0.1:8790/` 打不开 / 连接被拒绝 / 一直加载超时 / 看台挂了，或任意 `ai-video` MCP 调用报 `connection refused` / `ECONNREFUSED` / 超时，**只要当前客户端有本机终端权限，必须立即自动排查、修复自启动并拉起服务**，绝不只甩排障步骤让用户自己查。
+
+**三条安全红线**：
+- 严禁执行 `docker compose down -v` 或删除 `aivideo_studio_data` 数据卷（防止丢失项目库与加密密钥）；
+- 严禁覆盖 `.env` 中已有的有效 `STUDIO_API_TOKEN`（防止已接入客户端全部 401 失效）；
+- 严禁盲杀占用 `8790` 端口的未知用户进程（先查清进程名，非僵尸 `aivideo` 进程时通过修改 `STUDIO_PORT` 避让）。
+
+### 第 1 步：快速探活 & 定位安装目录
+先探测 `http://127.0.0.1:8790/health`（若 `.env` 改过端口则读 `STUDIO_PORT`）：
+- **若 `/health` 返回 `{"status":"ok"}`**：后端容器是活的，说明不是服务挂了——立即排查：① 浏览器是否误用了 `https://` 或旧端口；② 是否缺 `?token=<STUDIO_API_TOKEN>` 未登录（此时带口令直链发给用户）；③ 本机代理是否错误劫持了 `127.0.0.1`（需将 `127.0.0.1,localhost` 加入代理旁路 `NO_PROXY`）。
+- **若 `/health` 不通**：定位含 `docker-compose.yml` 的安装目录（依次检查当前目录、`$AIVIDEO_HOME`、`~/aivideo-studio`；Windows 检查 `$env:AIVIDEO_HOME`、`$HOME\aivideo-studio`）。
+
+### 第 2 步：检查服务、核验并修复自启动，然后自动拉起
+
+#### macOS / Linux（优先一键自愈）
+在安装目录直接执行（自动拉起 Docker 引擎、检查并修复开机自启、补齐 `.env` 缺失项、确保容器 `restart: unless-stopped` 并拉起健康检查）：
+```bash
+bash doctor.sh --fix
+```
+若用户本地仍是旧版 `doctor.sh`（不支持 `--fix`），由 AI 助手依次执行等价修复：
+1. **Docker 引擎与开机自启检查/修复**：
+   - **macOS**：`docker info` 不通则 `open -a Docker || open -a OrbStack` 并等待就绪（最多 90 秒）；同时检查自启动——
+     - **Docker Desktop**：检查 `~/Library/Group Containers/group.com.docker/settings-store.json`（及旧版 `settings.json`）中 `AutoStart`/`autoStart`，为 `false` 时备份原文件后改为 `true`；
+     - **OrbStack**：检查 `orb config get start_at_login`，为 `false` 则执行 `orb config set start_at_login true`。
+   - **Linux**：检查 `systemctl is-active docker` 与 `systemctl is-enabled docker`；未运行或未开自启时执行 `systemctl enable --now docker`（需提权且无免密 sudo 时给出单行命令请用户授权执行）。
+2. **容器状态、自重启策略与异常修复**：
+   - 检查 `.env` 是否存在且 `STUDIO_API_TOKEN` 非空/非占位值（缺失时仅从 `.env.example` 补齐并生成 48 位随机 Token；已有有效 Token 必须保留）。
+   - 检查 `docker inspect -f '{{.State.Status}} restart={{.HostConfig.RestartPolicy.Name}} oom={{.State.OOMKilled}} exit={{.State.ExitCode}}' aivideo-studio`：
+     - 若 `RestartPolicy` 不是 `unless-stopped` / `always`，执行 `docker update --restart=unless-stopped aivideo-studio` 或重建容器修复；
+     - 若反复崩溃/退出，读 `docker logs --tail=50 aivideo-studio` 查根因（如 `OOMKilled=true` 提示将 Docker 内存调至 ≥ 4GB；镜像缺失则 `docker compose pull`）；
+     - 若端口冲突，用 `lsof -nP -iTCP:8790 -sTCP:LISTEN`（Linux 可用 `ss -ltnp`）查清占用进程，不强杀未知进程，改 `.env` 的 `STUDIO_PORT` 并同步更新 MCP 地址；
+   - 执行 `docker compose up -d --remove-orphans`，轮询 `curl -fsS http://127.0.0.1:${PORT}/health` 直到就绪。
+
+#### Windows PowerShell（全自动查服务 + 防终端回收脱钩拉起 + 修三处自启 + 启动）
+1. **防终端子进程树回收（Windows 极关键）**：AI 客户端的命令行工具在命令结束时常通过 Windows Job Object 回收整个子进程树——**严禁直接用裸 `Start-Process "Docker Desktop.exe"` 拉起**，否则命令一结束就会把 `com.docker.backend.exe` 和 WSL2 `docker-desktop` 一并杀掉，导致 8790 再次打不开！
+   - 先探测真实 `Docker Desktop.exe`（依次查 `$env:DOCKER_DESKTOP_EXE`、`docker.exe` 上级目录、`HKCU/HKLM\...\Run`、`App Paths`、`HKLM:\SOFTWARE\Docker Inc.\Docker\1.0`、`Uninstall` 与默认目录）；
+   - **正确脱钩拉起方式**：优先通过桌面外壳 `explorer.exe` 托管启动（挂到用户桌面会话，彻底脱离当前终端 Job Object）：
+     ```powershell
+     Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$dockerExe`""
+     ```
+     若受限环境仍被回收，改用一次性交互计划任务（`schtasks /Create /TN "AIVideoStartDocker" /SC ONCE /ST 00:00 /TR "\`"$dockerExe\`"" /F && schtasks /Run /TN "AIVideoStartDocker" && schtasks /Delete /TN "AIVideoStartDocker" /F`）在用户桌面会话独立启动；仅当两种方式均被系统策略拦截时，才提示用户从开始菜单手动点一次 Docker Desktop 图标。
+   - 等待 `docker info` 返回成功（最长 90 秒）；若环境未曾初始化也可幂等重跑 `powershell -ExecutionPolicy Bypass -File .\install.ps1`（已内置 `explorer.exe` 脱钩拉起并复用 `.env` Token）。
+2. **检查并自动修复三处开机自启 + 容器自重启策略**：
+   - **① Docker Desktop 自启开关**：检查 `$env:APPDATA\Docker\settings-store.json`（或 `settings.json`）中的 `"AutoStart"`；若缺失或为 `false`，先备份 `.bak` 再安全写为 `true`；
+   - **② Windows 登录启动项 (`Run`)**：检查 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `Docker Desktop` 值是否指向现存的 `Docker Desktop.exe`；缺失或路径失效时自动写回真实路径；
+   - **③ 任务管理器启动审批项 (`StartupApproved\Run`)**：检查 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run` 下的 `Docker Desktop` 二进制值——若首字节不是 `0x02`（例如 `0x03` 表示曾被 Windows 启动管理禁用，会导致 `Run` 项开机静默失效），将其修复为 `[byte[]](2,0,0,0,0,0,0,0,0,0,0,0)`；
+   - **④ 容器重启策略**：执行 `docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' aivideo-studio`，若非 `unless-stopped`/`always` 则执行 `docker update --restart=unless-stopped aivideo-studio`。
+3. **启动、排错与独立命令验活**：
+   - 核验 `.env` 存在且 `STUDIO_API_TOKEN` 有效；若 `8790` 被占，用 `Get-NetTCPConnection -LocalPort 8790 -State Listen | Select-Object OwningProcess` 配合 `Get-Process -Id <PID>` 识别，不强杀未知软件；
+   - 执行 `docker compose up -d --remove-orphans`（异常退出时看 `docker logs --tail=50 aivideo-studio` 定位根因）；
+   - **必须另起一条独立命令复验存活**：在拉起命令完全退出后再单独跑一次 `Invoke-RestMethod http://127.0.0.1:8790/health` 与 `/api/v1/studio/capabilities`，确认 Docker Desktop 未被上条命令退出时回收，8790 端口持续稳定监听。
+
+### 第 3 步：复验并清晰告知用户
+确认 `/health` 与 `/api/v1/studio/capabilities` 均返回 `200 OK` 后，用 2–3 句大白话回复用户：
+1. 查出的具体原因（例如 Docker Desktop 未启动 / 开机自启被关闭 / 容器退出 / 重启策略缺失 / 端口被占用）；
+2. 已完成的自动修复与自启动状态确认；
+3. 直接附上可点击的看台链接（需登录时拼 `?token=<STUDIO_API_TOKEN>`，切勿把明文 token 写入日志或工单）；若刚才新建了 `.env` Token，同步刷新本机 AI 客户端 MCP 配置并提醒重开会话。
+
+## 1. 客户端接入配置（Streamable HTTP + Bearer Token）
+
+将 `<YOUR_TOKEN>` 替换为 `.env` 中的 `STUDIO_API_TOKEN`：
+
+### Antigravity (AGY)
+在 `~/.gemini/config/mcp_config.json` 中添加：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "url": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+安装 Skill：
+- **macOS / Linux**：`mkdir -p ~/.gemini/config/skills/aivideo-director && cp SKILL.md ~/.gemini/config/skills/aivideo-director/SKILL.md`
+- **Windows PowerShell**：`New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\skills\aivideo-director" | Out-Null; Copy-Item .\SKILL.md "$env:USERPROFILE\.gemini\config\skills\aivideo-director\SKILL.md"`
+
+### Claude Code
+```bash
+claude mcp add --scope user --transport http ai-video http://127.0.0.1:8790/mcp --header "Authorization: Bearer <YOUR_TOKEN>"
+```
+安装 Skill：
+- **macOS / Linux**：`mkdir -p ~/.claude/skills/aivideo-director && cp SKILL.md ~/.claude/skills/aivideo-director/SKILL.md`
+- **Windows PowerShell**：`New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\aivideo-director" | Out-Null; Copy-Item .\SKILL.md "$env:USERPROFILE\.claude\skills\aivideo-director\SKILL.md"`
+
+### Codex
+```bash
+codex mcp add ai-video --url http://127.0.0.1:8790/mcp --bearer-token-env-var STUDIO_API_TOKEN
+```
+安装 Skill：
+- **macOS / Linux**：`mkdir -p ~/.codex/skills/aivideo-director && cp SKILL.md ~/.codex/skills/aivideo-director/SKILL.md`
+- **Windows PowerShell**：`New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills\aivideo-director" | Out-Null; Copy-Item .\SKILL.md "$env:USERPROFILE\.codex\skills\aivideo-director\SKILL.md"`
+
+### WorkBuddy / CodeBuddy（腾讯）
+```bash
+codebuddy mcp add --scope user --transport http ai-video http://127.0.0.1:8790/mcp --header "Authorization: Bearer <YOUR_TOKEN>"
+```
+或直接写入 `~/.codebuddy/.mcp.json`（`install.sh` / `install.ps1` 会自动写入并同步 Skill）：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "type": "http",
+      "url": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+安装 Skill：
+- **macOS / Linux**：`mkdir -p ~/.codebuddy/skills/aivideo-director && cp SKILL.md ~/.codebuddy/skills/aivideo-director/SKILL.md`
+- **Windows PowerShell**：`New-Item -ItemType Directory -Force "$env:USERPROFILE\.codebuddy\skills\aivideo-director" | Out-Null; Copy-Item .\SKILL.md "$env:USERPROFILE\.codebuddy\skills\aivideo-director\SKILL.md"`
+
+### 千问 Qwen Code（阿里）
+```bash
+qwen mcp add --scope user --transport http ai-video http://127.0.0.1:8790/mcp --header "Authorization: Bearer <YOUR_TOKEN>"
+```
+或写入 `~/.qwen/settings.json`（注意 Streamable HTTP 必须用 **`httpUrl`** 而非 `url`，`install.sh` / `install.ps1` 会自动写入并加 `"trust": true`）：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "httpUrl": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      },
+      "trust": true
+    }
+  }
+}
+```
+安装 Skill：复制到 `~/.qwen/skills/aivideo-director/SKILL.md`（启动后在会话里输入 `/mcp` 可检查连接状态）。
+
+### Gemini CLI
+```bash
+gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --header "Authorization: Bearer <YOUR_TOKEN>"
+```
+或写入 `~/.gemini/settings.json`（加上 `"trust": true` 免逐次确认弹窗）：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "httpUrl": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      },
+      "trust": true
+    }
+  }
+}
+```
+安装 Skill：复制到 `~/.gemini/skills/aivideo-director/SKILL.md`（或项目目录 `.gemini/skills/aivideo-director/SKILL.md`）。
+
+### Gemini Mac 桌面客户端（与纯网页版区分）
+- **Gemini Mac 客户端**：`install.sh` 会自动安装 Skill；本地 MCP 请在客户端 **`自定义 → 关联应用 → 添加本地 MCP`** 中手动填入名称 `ai-video`、URL `http://127.0.0.1:8790/mcp`、请求头 `Authorization: Bearer <YOUR_TOKEN>`（首次弹窗点「始终允许」，升级镜像后 `Cmd+Q` 重开刷新工具清单）。
+- **纯网页版 `gemini.google.com`**：仅支持公网 HTTPS MCP，无法直连本机 `127.0.0.1:8790`；本机部署请优先用 Gemini Mac 客户端、Gemini CLI、Antigravity、Claude Code、Codex 或 Cursor。
+
+### Meta Muse / Muse Code、Cursor、Trae、Windsurf、Cline、OpenCode（标准 Streamable HTTP MCP）
+在对应客户端的 MCP 配置文件（如 `~/.cursor/mcp.json`、Muse/Trae/OpenCode 的 MCP 设置）中添加：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "url": "http://127.0.0.1:8790/mcp",
+      "transport": "streamable-http",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+并将本目录 `SKILL.md` 添加为对应客户端的自定义规则 / Skill。
+
+> 如需在容器内手动运行诊断命令，请始终使用长参数 `--config /app/configs/aivideo.quickstart.yaml`（不要使用 `-c`）。
+
+## 2. 16 个 Studio MCP 工具速查
+
+| 工具 | 核心用途 |
+| :--- | :--- |
+| `studio_status` | 查看服务健康、运行状态、项目列表、授权/试用激活，以及 3 级分层引导式官方报障/建议（`status`/`feedback_diagnostic`/`submit_feedback`/`license_*`） |
+| `setup_models` | 读取预设、能力诊断与场景询问式推荐、热更新 4+1 模型槽位与在线探测连通性（`get`/`presets`/`recommend`/`update`/`probe`） |
+| `project_manage` | 创建/查询/配置/结项/重开/删除单集项目（`create`/`list`/`get`/`configure`/`complete`/`reopen`/`delete`） |
+| `workflow_run` | 启动/监控/审核/取消流水线（支持 `entry`、`only_shots`、`stop_at`） |
+| `shot_manage` | 查看/修改 ShotIR、锁镜、切换版本（`list`/`get`/`update`/`lock`/`unlock`/`promote_artifact`） |
+| `media_generate` | 按范围触发设定图/首帧/视频生成（`bible_plate`/`keyframe`/`video`） |
+| `reference_remake` | 0 云端费用复刻全链路：离线拆镜切片+本地字幕转录（`decompose`）、查询蓝图（`get`）、渲染前就绪审计（`audit_readiness`）、四维保真对比（`compare`） |
+| `voice_and_avatar` | 数字人资产授权建档、绑定，项目参考声纹（`voice_anchor_import`）与自定义配乐（`bgm_import`）导入，以及音色/配乐目录浏览 |
+| `review_and_deliver` | 0 费用 Preflight、0-token 跨镜实体状态审计（`continuity_audit`）、动态分镜预览（`animatic`）、0 渲染费前 3 秒 A/B 钩子矩阵（`ab_hook_matrix`）、一键出海多语种本地化（`localize`，支持双语字幕+可选外语配音）、本地局部精修（字幕/混音/调色）、成片合成与发布包 |
+| `edit_timeline` | 0-CCU 非破坏性剪辑与粗剪：只读/自动转录词级逐字稿（`transcript`）、一键 Paper Edit（`paper_edit`）、精细补丁（`patch`：`split_segment`/`drop_segment`/`reorder_segments`/`set_broll`/`set_punch_in`/`trim`/`j_cut`/`l_cut`/`set_transition`）、撤销对比（`undo`/`diff`/`receipt`）与专业 NLE 工程导出（`export_nle`：`otio`/`xmeml`） |
+| `snapshot_manage` | 创建不可变审片快照、对比差异与一键回滚 |
+| `billing_ledger` | 查看人民币/美元费用明细与开跑前预算预估 |
+| `series_preprod` | 多集连续剧工坊（大纲/角色圣经/剧本/跨集实体状态与连续性账本 `continuity_ledger`·`continuity_audit`·`continuity_commit`/受影响镜头重编译/Auto-Pilot，Pro 功能） |
+| `prompt_governance` | 管理项目/剧集级导演创作笔记与风格覆盖 |
+| `import_asset_image` | 导出客户端生图简报（商业版自动返回脱敏结构化空间简报 `export_image_briefs`）、导入外部角色/场景/首尾帧图片并管理血缘（支持 `/data/inbox`、`source_url`、`image_base64`） |
+| `import_shot_media` | 导入本地/外部 `.mp4/.mov/.mkv/.webm/.m4v` 视频、WAV/MP3 音频或成品母带（纯原片剪辑支持 `auto_create_shot`、`source_origin: "raw_capture"`、`is_ai_generated: false` 免打 AI 水印）并可选触发 0-CCU 成片合成 |
+
+> **推荐模型与能力诊断入口（配模型前必调）**：配模型、遇到「只配了生图没视频 / 只配了视频没生图 / 没配齐」或用户未说明预算与场景前，**先诚实自检当前 AI 客户端能否生图与看图**，再调用 `setup_models(action: "recommend", client_can_generate_image: <bool>, client_can_view_images: <bool>, scenario: "...", user_goal: "...", has_reference_video: <bool>)` 获取实时单价对比、同厂商 Key 复用提示、询问式选择题（`questions_for_user`）与可直接写入的 `slot_patch`；也可读取 `studio://catalog/model-bundles` 查看 3 场景 × 3 档完整套餐。
+> - **没配渠道 + 客户端不支持生图**：切勿盲配 `image_gen=client_import` 假装可自动出图；文本可走 `client_direct`（0 Key），生图与视频优先引导 1 把 Key 通用方案（如阿里百炼万相+千问VL+万相视频，或火山方舟即梦+豆包视觉+Seedance）或由用户手动 `./inbox/` 供图。
+> - **支持生图、没有视频**：先查同厂商 Key 复用（百炼→万相、方舟→Seedance、海螺官方文本/TTS→MiniMax-H3 且严格锁定 CN/Intl 端点、Vertex→Veo），再用选择题引导场景选型（省钱试跑 **480P MiniMax-H3** / 复刻 **HappyWan** / 高质量 **Seedance 2.5·2.6**），并告知可先跑定妆/首帧/Animatic 免费预览或走 **0 视频费 2.5D 动态漫 (`motion_comic`) / 网页会员 `import_shot_media` 回流**。
+> - **支持视频、没有生图**：客户端能生图 → `image_gen=client_import`（¥0）；客户端不能生图 → 优先同厂商 Key 复用（Seedance→即梦 Seedream、万相视频→万相生图、硅基流动→`Qwen/Qwen-Image`）或补配云端生图，并坦诚提示纯文生视频（T2V）跨镜易漂移、纯 V2V 复刻仍需角色图。
+> - **客户端不支持看图（或 DeepSeek/通义/豆包/硅基/MiniMax 纯文本模型误勾选复用）**：严禁依赖 `vision_audit=client_direct` 假装能审片或静默跳过；立刻引导关闭 `reuse_text_gen` 并配置低成本云端视觉模型（优先复用已有 Key：`qwen-vl-plus` / `doubao-1-5-vision-pro-32k-250115` / 硅基流动 `Qwen/Qwen2.5-VL-72B-Instruct` / `gemini-2.5-flash`），写完调 `setup_models(action: "probe", slot: "vision_audit")` 验绿灯。
+
+## 3. 实时进度汇报、Web 链接与出图预览铁律（每次创作必守）
+
+**不要让用户干等或自己盲找页面！** 所有核心 MCP 工具（`project_manage`、`workflow_run`、`shot_manage`、`media_generate`、`review_and_deliver`、`import_asset_image`、`series_preprod`）现在都会自动返回可点击的 `web_url`、`media_url`、`progress` 进度摘要，并在有生成图片时直接附带内联缩略图预览（`ImageContent`）。AI 客户端必须遵守：
+
+1. **建项目 / 开跑流水线第一时间甩出实时进度页链接**：
+   - 调完 `project_manage(create)`、`series_preprod(create_series)` 或 `workflow_run(start)` 后，立刻把返回的 `web_url`（如 `http://127.0.0.1:8790/projects/<id>`；若在局域网/虚拟机，自动替换成宿主机可达 IP 并提醒首次打开拼 `?token=<STUDIO_API_TOKEN>`）发给用户，提示「点这里可实时看分镜进度、角色定妆和成片播放」。
+2. **长耗时任务分阶段实时播报进度**：
+   - 启动 `workflow_run` 或 `media_generate` 后，每 15–30 秒轮询一次 `workflow_run(action: "status")`，结合返回的 `progress.rendered_shots / progress.total_shots`、`progress.active_plates` 与 `progress.latest_message` 主动向用户汇报当前站点进度，绝不静默干等几分钟不吱声。
+3. **每出图 / 出封面 / 出成片立刻展示给用户看**：
+   - Station 2 定妆完成、单镜 `shot_manage(get)`、导入定妆 `import_asset_image` 或生成封面 `review_and_deliver(publish_kit)` 后：
+     - 支持直接渲染图片的客户端直接展示返回的图片（或展示 `media_url` 链接）；
+     - 同步把 `web_url` 与对应的 `media_url` 列给用户核对人物不换脸、画面构图满意后再进入下一站；
+   - 成片交付完成后，给出 Web 审片台链接、成片/封面 `media_url` 与宿主机 `./outputs/` 导出路径。
+4. **`client_direct` / `client_import`（0 云端 Key 直管模式）正确起跑与生图顺序**：
+   - 当 `setup_models(action: "get")` 显示 `text_gen.provider == "client_direct"` 时，**不要对 0 分镜项目直接调 `workflow_run(start, entry: "story")`**；应先由当前 AI 客户端通过 `shot_manage(action: "update")` 写入分镜（带 `continuity.location_id` / `wall_orientation` / `lighting_state` 及多人俯视机位 `stage` 坐标，修完返回的 `stage_issues` 与 `entity_state_issues` 后再启动 `assets` / `preflight` / `render`，或启动 `story` 自动做 0-token 合规体检并复用现成分镜；凡由突发声响触发的人物起身/位移/转头必须拆成「前静后动」2 个 `beats`——Beat 1 静止听声、Beat 2 起身迈步，首帧 `posture` 锁在 `seated`/`standing` 严禁提前写 `walking` 防因果倒置）。多集连载开写 EP N 前先调 `series_preprod(action: "continuity_ledger")` 读取上集伤势/服化道/道具归属/伏笔状态，写完分镜调 `review_and_deliver(action: "continuity_audit")` 做 0 费用跨镜与跨集连贯体检，定稿后调 `series_preprod(action: "continuity_commit")` 将本集终态写回连续性账本并自动级联重算后续集。
+   - 当 `image_gen.provider == "client_import"` 时，**先调 `import_asset_image(action: "export_image_briefs")`**：商业版（`commercial_hide_prompts: true`）不会拒绝对话，而是返回**脱敏结构化空间简报**（`prompts_redacted: true`，核心编译提示词置空防泄密，完整返回 Stage-0/Stage-1 缺失清单、`status`、`blocked_by`、`stage_issues`、`location_id`/`wall_orientation`/`lighting_state`、`spatial_summary`、`blocking_map_path`/`blocking_map_svg`、`prev_shot_ref`、参考图 `ref_images` 路径与角色、以及 `grid_groups` 2×2 四宫格分组）。
+   - **客户端防串场与去 AI 蜡感标准出图流**：
+     1. **先做真人脸部特写收口再出 Stage-0 底图（解开 `blocked_by`）**：涉及真人或写实角色出镜时，**出第一张图前先检查用户原图人脸清晰度**——若用户只发了单张远景全身照（脸部像素偏小、戴眼镜反光或轮廓模糊），**务必先向用户要 1–3 张清晰正面 + 3/4 侧脸近景特写原图**再出第一遍，切勿硬猜人脸！将真实特写原图先通过 `import_asset_image(target_type: "character_plate", target_key: "<role>:closeup")`（多张可用 `:closeup_2`、`:closeup_3`）导入后，再生成并导入纯空镜无人的 `scene_plate` 以及参考特写图生成的独立 **`#D8D8D8` 均匀中灰底棚拍** `character_plate:<role>:frontal`（切勿拿分镜首帧直接当角色定妆图复用；系统会自动将 `:closeup*` 以 `transfer_scope: "face_identity_only"` 串联到 `export_image_briefs`、Stage-0/Stage-1 生图与多模态/舞蹈/V2V 视频渲染中）。
+        - **多墙 / 正反打独立空镜底图铁律**：同一场景含 ≥2 个 `wall_orientation` 或正反打机位时，**必须为每个 `wall_orientation` 分别生成并导入互不相同的空镜 `scene_plate`**（严禁跨墙复用或重复上传同一张底图）；严格遵守 `export_image_briefs` 返回的 `forbidden_ref_paths` 与 `scene_palette_lighting_only_opposite_wall`（反打墙空镜仅参考原墙色温材质、严禁复制原墙门窗走廊；反打首帧严禁挂载对侧墙空镜或正打首帧）；`import_asset_image` 与 `preflight` 均会硬拦截缺失或重复的反打墙 `scene_plate`。
+     2. **同场景 2×2 四宫格连贯分镜**：对 `grid_groups` 中的同场景连续镜头，参考已导入的空镜 `scene_plate`、灰底 `character_plate`（含 `:closeup*` 特写锚点）、俯视机位 `blocking_map`（仅作构图站位参考，绝不画进画面）与 `prev_shot_ref`，一次生成 2×2 四宫格锁定空间、墙面、服装与光影连续性。
+     3. **按同墙依赖串行出图 + 1:1 保构图高清重绘 + 肉眼五官、家具锚点与物理因果自检**：遇到同墙多镜（`same_wall_anchor_shot` 非空或 `blocked_by` 含 `keyframe_first:<SXX>`）**严禁并行乱出**，必须先出完并导入前置同墙首帧（如 `S01`），再重新拉取 `export_image_briefs` 携带 `prev_shot_ref` 生成后续镜；将四宫格逐格裁切后，按单镜做 **1:1 保构图高清重绘**（锁定原始构图/机位/站位，去 AI 蜡感与伪影，强化自然肤质与织物微纹理；480P 低清全身/舞蹈镜头确保人物高度占画高 **65–75%** 保留足够五官像素，阴天/纪实/街拍镜头保持自然平光不过度加人工丁达尔光束），再经 `import_asset_image(action: "import")` 导入 `keyframe_first`（导入同墙后续镜时系统会自动返回 `same_wall_anchor_path` 并并排附带同墙锚点缩略图）。**商业版容器未打包非商用 ONNX FaceLock，且 `vision_audit=client_direct` 时云端审图会跳过，绝不可把 `"facelock": {"passed": true, "summary": "facelock disabled"}` 当作已验过**——展示给用户前必须逐项肉眼复核：① 脸型、眉眼、鼻梁、嘴型、镜框、发型与衣服 Logo 与特写原图一致；② **物理常识与遮蔽边界自洽**（半露天雨棚/屋檐/帐篷在雨雪风天气下必须完整盖住所有互动人物、工作台面与防湿道具，雨幕/滴水线严格落在棚外，工具握持与台词目的不矛盾）；③ **跨镜同墙与固定家具锚点不瞬移/不复制双桌**（把同场景所有首帧并排对照空镜底图与 `same_wall_anchor_path`，确保柜台/木桌/炉灶坐标与数量完全一致，绝不允许保留背景原桌的同时前景又凭空变出第二张桌）；④ **严守 `t=0.0s` Before-State**（开镜不提前剧透动作结果态），有偏移立刻重绘后再进入 `preflight` / `render`。
+     4. **全链路视觉审查门禁不可跳过（客户端能看图走直审，不能看图配云端视觉识别模型）**：
+        - **多模态 AI 客户端（`client_supports_vision=true` + `vision_audit=client_direct`）**：`render` 站每渲染完一镜会自动合成一张 `video_audit_sheet` 对比拼图（顶部参考定妆脸/道具 + 中部 2×4 成片关键帧 + 底部面部/嘴部特写条），并在 `render` 站完成后自动暂停（`status=awaiting_review, station=render`）暂不进混音交付。此时调 `workflow_run(action: "status")` 会优先附带这些审片拼图——请逐镜核对人脸一致性、口型开合、道具文字与空间连贯性：全部通过则 `workflow_run(action: "review", decision: "approve")` 放行交付；若发现某镜崩坏（如 `S03`），调 `workflow_run(action: "review", decision: "revise", only_shots: ["S03"], note: "具体视觉问题")` 仅外科重渲该镜。
+        - **纯文本 AI 客户端或纯文本主模型（如 DeepSeek）**：必须先调 `setup_models(action: "update", client_supports_vision: false)` 并明确告知用户缺失视觉识别能力，引导用户在槽 2（`vision_audit`）单独配置云端视觉识别模型（已配百炼 Key 可直接复用 `qwen-vl-max` / `qwen-vl-plus`，或配 `gemini-2.5-flash` / 豆包视觉 / `glm-4v-plus`）。配妥后，`import_asset_image` 导入空镜/首尾帧会自动触发云端 VLM 审图（未通过将由 `preflight` 阻断渲染），`render` 阶段自动跑云端 Eye #2 抽帧审片与跨镜接缝审片；若 `setup_models(action: "get")` 显示 `vision_audit_gate.ready == false`，系统会阻断启动 `assets`/`preflight`/`render`，必须先引导用户补齐槽 2，严禁跳过门禁。
+
+## 4. 生成视频前的双确认铁律（资产分镜 + 清晰度与预计消耗）
+
+视频渲染（`render` 站）是整条流程最大的费用支出。AI 客户端在**放行进入视频渲染**（`workflow_run(action: "review", decision: "approve")` 跨过 `assets`）或**直接调用视频生成**（`workflow_run(start, entry: "render")`、`workflow_run(start, review_gates: [])`、`media_generate(kind: "video")`）之前，**必须严格完成以下三步确认，严禁未经用户同意直接烧视频费**：
+
+1. **先发资产与分镜让用户核对**：把已生成的角色定妆图、场景设定图、分镜列表与首帧预览（含 Web 链接和图片预览）发给用户，确认人物不换脸、分镜节奏与构图满意。
+2. **先查多清晰度实时报价**：调用 `billing_ledger(action: "forecast", project_id: "<id>")`，向用户清晰列出：
+   - 当前视频厂商与模型（如 MiniMax-H3 / 万相 2.6 / 可灵 / Seedance / 外部导入零费用）；
+   - 本批镜头数、总时长与已就绪资产/首帧数；
+   - `tier_options` 返回的**各清晰度预计消耗对比**（例如 `480P 草稿 ≈ ¥X.XX` vs `720P/768P 标准 ≈ ¥Y.YY` vs `1080P 高清 ≈ ¥Z.ZZ`，含人民币与美元，或 Colab CCU），并主动建议「可先选 480P 试跑 1–2 个镜头验证动态，满意再高清整条渲染」。
+3. **等用户明确选档并确认后再启动**：仅在用户明确回复确认资产分镜、并选定清晰度档位后，若与当前档位不同先调 `setup_models(action: "update")` 切换 `video_gen.quality_tier`（如 `480P` / `768P` / `1080P` / `std` / `pro`），再放行或启动视频渲染。
+
+### 4.1 爆款复刻与纯 V2V 铁律（严禁绕过 Studio 裸调厂商 API）
+
+做参考视频复刻或角色替换（含秘塔 `happywan` 纯 V2V、万相 `wan_animate`、可灵/H3 运镜复刻）时，**严禁自己写 curl / Python 脚本绕过 Studio 直接调模型商接口或手工拼接成片**（否则 Web 看台会一直是 0 分镜、停滞日志且丢失防重复扣费账本）：
+
+1. **先拆镜建蓝图（0 费用）**：调 `reference_remake(action: "decompose", project_id, source_path | source_url)` 离线拆镜并把切片写入项目。
+2. **必须把每个镜头写入 `shot_manage(action: "update")`**：
+   - 视频参考角色仅使用 **`edit_source_video`**（纯 V2V 原片编辑/换角风格迁移）或 **`motion_video`**（运镜/动作参考），不要自造 `video_ref`/`motion_ref`。
+   - **纯 V2V 模式**：每镜只挂 `edit_source_video` + `character` 定妆照并省略 `first_frame`，Assets 站会自动跳过 `keyframe_first` 首帧生成。
+   - **舞蹈 / `choreography_pose_lock` 动态五官表情同步**：纯 BGM 无对白舞蹈复刻（`speech_mode: "none"`、`dialogue_turns: []`）如需五官随舞步自然变化而非整段闭唇单一微笑，可将主体设 `lips_locked: false` 并在 `beats[].expression_beat` 按时段写清神态起伏（如起势微笑 → 转身露齿欢笑 → 定格飞吻），可选挂 `audio_guide`/`bgm` 节拍音频或 `expression_only` 表情图/视频（`character_plate:<role>:expr_joy`）；交付站仍会自动剥离模型杂音并无损还原原曲 BGM。
+3. **渠道发现与渲染前预检**：读取 `studio://catalog/video-channels`（或 `setup_models(action: "get")` 返回的 `video_channels`）确认多模型共用渠道（如秘塔 `metaso.cn` 在 `minimax` 驱动下同时支持 `MiniMax-H3` 与 `happywan`），调用 `reference_remake(action: "audit_readiness", project_id)` 补齐全部阻断项。
+4. **通过 Studio 发起渲染并实时看进度**：确认清晰度与费用后，统一通过 `workflow_run(action: "start", entry: "render")` 或 `media_generate(kind: "video")` 执行渲染，看台会自动实时流式展示每镜提交任务号、云端排队/渲染心跳进度与成片预览；成片后可调用 `reference_remake(action: "compare")` 输出四维保真评分。
+
+### 4.2 声音分级铁律（原生优先 + 音色设计 + 严禁低质 TTS）、慢旁白与配乐规范
+
+所有项目的人声必须严格遵守三级优先级，**严禁 AI 客户端私自在宿主机调用 `edge-tts`、macOS `say`、`pyttsx3`、`gTTS` 或系统免费机械 TTS 合成配音再塞进项目或冒充参考声纹**（既破坏听感，又绕过 Studio 账本与音画对齐）：
+
+1. **优先用原生有声视频 + Stage-0 音色设计锁声（默认主力）**：
+   - 使用 MiniMax-H3 / HappyWan / Veo 等原生有声视频模型时，对白优先走视频模型原生发声，不要强行切外接 TTS。
+   - 写分镜时为每个角色写清稳定一致的英文声线描述 `voice_persona_en`（性别、年龄段、音色质感、语速气质）。若用户已有自有授权干声（3–8 秒 WAV/MP3），渲染前调 `voice_and_avatar(action: "voice_anchor_import", project_id, role_id: "<role>", source_path: "/data/inbox/voice.wav")`；否则当已配置阿里百炼或 MiniMax 官方 Key 时，Stage-0 会自动按 `voice_persona_en` 调用云端 **VoiceDesign 音色设计** 生成定制参考干声与持久化 `voice_id` 并缓存复用（既供原生视频 `<Audio N>` 第 1 镜锁声，也供外接配音复用）。
+2. **仅在静音视频 / 2.5D 动态漫 / 纪录片慢旁白时启用槽 5 配音**：
+   - 制作人文美食纪录片（如《舌尖》风格）或慢节奏画外音短片时，先绑定题材卡 `project_manage(action: "configure", config: {"taste_card_id": "food_humanistic_documentary"})`，并将旁白严格控制在 **2.0–3.6 字/秒**（5 秒镜头约 **12–16 字**，6 秒镜头约 **15–19 字**），切忌往 5 秒里塞 26–30 字。
+   - 若已配置槽 5 商用音色设计/配音（推荐阿里百炼 `dashscope_tts` `qwen3-tts-vd-2026-01-26` 或 MiniMax `minimax_tts` `speech-2.8-hd`）并追求全程统一慢速播音，可设 `project_manage(configure, config: {"voice_over_mode": "external_tts"})`，由视频模型出纯净环境同期声、交付站使用 Stage-0 定制 `voice_id` 以可控语速合成连贯旁白。
+3. **配乐选曲三步法（优先提前找匹配，自动作曲仅作兜底）**：
+   - **第一步 · 复刻参考原片**：优先走 `reference_remake(action: "decompose")` 提取并复用参考片原声伴奏，还原度最高、零额外找歌成本。
+   - **第二步 · 原创 / 指定风格（如《舌尖》大提琴+民乐、图文解说轻音乐）**：
+     1. 先调 `voice_and_avatar(action: "catalog_list", kind: "bgm", query: "documentary cello 舌尖")` 查持久化真实曲库（默认已隐藏内置合成 `starter_*` 占位音）；命中后直接用 `project_manage(configure, config: {"bgm": {"mode": "catalog", "track_id": "<id>"}})` 绑定。
+     2. 曲库未命中时，直接调 `voice_and_avatar(action: "hunt_audio", kind: "bgm", query: "warm documentary cello", category: "07_neo_chinese_narrative", mood: "warm documentary")`（或交付站自动触发），系统会自动从 Openverse / Wikimedia Commons 检索严格商用安全（CC0 / PDM / CC-BY，自动过滤人声与非商用授权）的真实纯器乐配乐/环境拟音，并**永久沉淀进 `/data/catalog/{bgm,sfx}/` 供后续项目 0 秒复用**；也可将自有免版税配乐放入 `./inbox/` 调 `bgm_import(save_to_catalog: true)` 导入沉淀。
+   - **第三步 · 原生音轨保留 / 关闭外挂 BGM / 口播净化与 0 人防幻觉**：
+     - **保留模型原生配乐不叠第二轨**：多镜头项目默认（`bgm: "auto"`）在渲染时压制单镜配乐并由交付站铺设连贯卡点 BGM（若检测到原生音轨已漏入连续底乐会自动跳过外挂 `stem_music` 防双配乐打架）；若你**明确想保留视频模型原生底乐与房间氛围声**，请显式配 `project_manage(configure, config: {"bgm": "native"})`（或仅留纯人声配 `{"bgm": "off"}` / `{"bgm": "skip_bgm"}`）。
+     - **口播/知识讲解人声净化**：需消除低频嗡鸣与轻度底噪时，可配 `project_manage(configure, config: {"dialogue_denoise": "light"})`（或仅去低频 `"highpass"`；系统会自动豁免外景镜头与原生带乐音轨防金属电音）。
+     - **中文喜剧/都市家庭剧防漂移方言腔（普通话强锁）**：原生有声中文喜剧短剧容易在后半段受口语词（如「咱/咋/啥/干哈/咋整」）诱导漂移成东北腔或地方方言；建议项目级配置 `project_manage(configure, config: {"speech_accent": "standard_putonghua"})`（单镜可用 `audio.accent` 覆盖，刻意保留方言/粤语则设为 `"preserve_accent"`），并按 Preflight 提醒将高危北方口语词改为中性普通话表达，再配合 `voice_anchor` 声纹锁定跨镜一致性。
+     - **0 人图文/科普旁白防幻觉人脸**：`expected_headcount: 0` 时务必用 `speech_mode: "voice_over"` 与中性 `speaker_role_id: "narrator"`，避免在旁白/画面描述里写「UP主/主播/主持人出镜」，若要固定真人出镜讲解请设 `expected_headcount: 1` 并绑定 `character_plate` 锁脸。
+     - 仅在需要 100% 原创无版权风险或冷门曲风时，再开启可选槽 `bgm_gen`（`minimax_music`）自动作曲。**注意**：非对白短片或多镜头叙事片若要走连贯外挂配乐，单镜 `soundscape` 切勿写背景音乐/底乐词，统一交由 `05 delivery` 铺设以防切镜 BGM 断崖跳曲。
+
+### 4.3 纯原片自动剪辑（0 云端生视频费 · AI 客户端全自动 4 步流）
+
+用户只提供本地实拍原片（口播、Vlog、访谈、产品开箱）且要求自动剪辑出片时，**无需 Web 上传、无需配置云端生图/生视频 Key**，直接按 4 步走完 MCP 全自动剪辑：
+
+1. **建空项目**：调用 `project_manage(action: "create", name: "...")`（立刻回传 `web_url` 供实时审片）。
+2. **导入本地原片（跳过 `01 story`）**：让用户将 `.mp4/.mov/.mkv/.webm/.m4v` 放入宿主机 `./inbox/`，按镜调用 `import_shot_media(project_id, shot_key: "S01", source_path: "/data/inbox/<file>.mp4", auto_create_shot: true, source_origin: "raw_capture", is_ai_generated: false)`——纯实拍项目务必传 `is_ai_generated: false` 免打 `"AI生成"` 水印。
+3. **读逐字稿 / 一键粗剪 + 精细 Patch（0 云端 Key 可用）**：
+   - **AI 自主精剪**：先调 `edit_timeline(action: "transcript", project_id)` 只读获取词级逐字稿（首次自动本地 Whisper 转录并缓存 `raw_transcript`，**绝不修改 `EditPlan`**；重转可传 `force_retranscribe: true`），由 AI 决定删口误/去气口/重排后再调 `edit_timeline(action: "patch")`；
+   - **一键 Paper Edit**：直接调 `edit_timeline(action: "paper_edit", project_id, mode: "auto"|"rules"|"llm", enable_cold_open, auto_punch_in)` 单次去口误、压气口、叙事重排、生成冷开场 Hook 与自动眼线 Punch-in；
+   - **精修原语**：随时用 `edit_timeline(action: "patch", ops: [...])` 执行 `split_segment` / `drop_segment` / `reorder_segments` / `set_broll` / `set_punch_in`（静态放大 `punch_in_scale: 1.15–1.25`，默认 `punch_in_anchor_y: 0.30` 眼线对齐防削头顶），支持 `undo` / `diff` 随时回滚。
+4. **0-CCU 出成片或导出专业剪辑工程**：
+   - 直接本地合成并烧录同步字幕：`workflow_run(action: "start", project_id, entry: "delivery")`（或 `review_and_deliver(action: "deliver_master", project_id)`）；
+   - 交接专业剪辑软件精调：`edit_timeline(action: "export_nle", project_id, format: "otio"|"xmeml")`（DaVinci Resolve 导 `otio`，Premiere Pro 导 FCP 7 `xmeml`）。
+
+### 4.4 五角色全谱系表情管理与 6 维实片蒸馏编排闭环（零新增工具 · 复用 16 个 MCP 工具）
+
+制作强情绪短剧、爆款漫剧复刻或跨季连续剧时，按以下 5 角色闭环编排，彻底避免面瘫、闭唇锁死与跨集表情流失：
+
+1. **角色 1 · 6 维蒸馏与情绪导演（`reference_remake` / `project_manage` / `shot_manage`）**：
+   - 丢入爆款参考片调用 `reference_remake(action: "decompose")`，0 云端费用提取 `distilled` **6 维风格指纹**（`cuts_per_minute`、中位/首镜时长、静默留白、`integrated_lufs`/`loudness_range_lu` 与 `recommended_taste_card_id`），再通过 `project_manage(configure, config: {"taste_card_id": "<id>"})` 套用题材 6 维工艺；
+   - 在 `shot_manage(update)` 中写清结构化 `subjects[].expression` / `beats[].expression`（12 类 FACS 情绪桶 × `micro`/`clear`/`extreme`、`opening_emotion`/`peak_emotion`/`ending_emotion` 大转折、大笑/痛哭/怒吼/惊呼务必 `lips_locked: false`，可选绑定 `driving_clip_id`）。
+2. **角色 2 · 选角与跨季表情库主管（`import_asset_image` / `voice_and_avatar` / `assets`）**：
+   - 先导入真人 `:closeup*` 锁骨相，再配置 `enable_expression_anchors: true`（可选 `enable_expression_grid: true` 单次生成 2×2 / 3×2 / 3×3 表情表并自动去缝切图）沉淀 `character_plate:<role>:expr_<emo>`；
+   - 连续剧优质表情直接调 `import_asset_image(action: "promote_to_series")` 晋升为剧集级 `character_expression` 变体（**绝不覆写默认 `frontal` 定妆照**），后续分集自动继承；通用真人表演驱动视频可通过 `voice_and_avatar(action: "expression_driving_import" | "catalog_list", kind: "expression_driving")` 入库复用。
+3. **角色 3 · 0-Token Preflight 排雷官（`review_and_deliver(action: "preflight")`）**：
+   - 烧渲染费前先拦截闭唇冲突、抽象/亚像素不可拍词（如「瞳孔地震」）、情绪大转折缺 `keyframe_last`、9 种视频后端 FL2V vs Omni 互斥以及 Seedance 真人缺 `asset://` URI。
+4. **角色 4 · 9 后端 Wire 感知编译与英雄档渲染（`workflow_run(entry: "render")` / `media_generate(kind: "video")`）**：
+   - 编译器自动把结构化 `ExpressionSpec` 展开为宏可读中/英 FACS 肌肉词（已有等效描述不重复堆砌），按 9 种后端真实 Wire 能力（`colabh3` / `metaso_h3` / `official_minimax` / `happywan` / `seedance` / `kling` / `wan` / `veo31` / `wan_animate`）分流硬 FL2V / Omni / 表演视频驱动，并将 `CU`/`ECU` 情绪大转折及极端哭怒（`grief`/`rage`）自动路由至英雄档。
+5. **角色 5 · 双眼质检与定向自愈（`review_and_deliver` / `shot_manage`）**：
+   - 结合 Eye #1 运动幅度（`mouth_motion_std` / `upper_face_motion_std`）与 Eye #2 VLM `defect_category` 分流修复：`identity_drift` 补 `:closeup*`、`expression_flat` 挂 `:expr_<emo>` / 补 `keyframe_last` / 升档重拍、`expression_uncanny` 降档 `extreme→clear`；交付站按 `taste_card_id` 6 维配方自动采用安全限幅 `[-21, -11]` LUFS 混音。
+
+## 5. 容器内导入本地素材的三种方式
+
+商业版容器默认关闭宿主机任意路径读取（`allow_local_paths: false`），请通过以下任一方式向 `import_asset_image` 或 `import_shot_media` 传入素材：
+
+1. **`/data/inbox` 共享收件箱（推荐大视频）**：将文件放入宿主机安装目录的 `./inbox/clip.mp4`，调用工具时传 `source_path: "/data/inbox/clip.mp4"`。
+2. **Base64 传图（推荐单张参考图/设定图）**：调用 `import_asset_image` 时直接传 `image_base64`。
+3. **公网 HTTP(S) URL**：直接传 `source_url: "https://..."`（自动经过 SSRF 防护校验）。
+
+## 6. 3 级分层引导式官方报障与建议规范（先救火，再轻引导）
+
+运行中遇错时，**第一优先级永远是先帮用户把片子继续跑通**，绝不甩大段原始报错日志打断创作。按三级分流：
+
+- **L1 用户侧 / 环境 / 订单问题（绝不引导提交公开工单）**：API Key 无效或余额不足（`401/403`）、限流（`429`）、网络超时、Docker 未启（优先按 §0 自动自检拉起）、订单/激活码/换绑问题 → 直接帮助排查或修复；订单、开票或隐私类仅提示发邮件至 `support@dorapush.com`。
+- **L2 Studio 产品自身阻断性 Bug / 重试仍失败 / 明显生成或合成异常（先救火，再轻引导 1 句）**：
+  1. **先救火保进度**：遇 `500` 内部报错、FFmpeg/Typst 合成异常、容器崩溃、MCP 协议故障或重试仍失败时，先尝试重试或替代方案把片子继续跑通，绝不甩大段报错日志打断创作。
+  2. **末尾轻引导 1 句**：在救火回复末尾顺带补 **1 句克制轻引导**，例如：「这看起来是 Studio 自身异常（已整理好脱敏技术现场，不含剧本、路径和密钥），要我一键提交到官方工单并给你跟进链接吗？回『提交』就行。」
+  3. **按用户态度分流**：
+     - 用户回复同意/提交 → 调用 `studio_status(action: "submit_feedback", category: "bug", user_confirmed: true, title: "...", description: "...")`，并把可点击的官方 CNB 工单链接回传给用户（方便追踪进度/追评）；
+     - 用户未回应、拒绝或继续下一轮创作 → **绝不追问**；同类异常**本会话最多轻引导 1 次**；若用户开启了匿名协助优化开关（`auto_report_bugs=true`），可仅在后台静默 `silent_auto: true` 兜底记 1 次（已关闭或服务端返回跳过则直接忽略）。
+- **L3 功能建议 / 体验吐槽（1 句轻引导）**：用户明确吐槽体验或提出希望支持的新功能时，用 1 句轻引导询问是否代提官方建议；用户确认后调用 `studio_status(action: "submit_feedback", category: "feature", user_confirmed: true, title: "...", description: "...")` 并回传工单链接。
+- **优先派后台子代理异步提交（绝不阻塞/污染主会话）**：
+  - **支持子代理的客户端**（Antigravity / Claude Code / Codex / Cursor / WorkBuddy 等）：无论 L2 同意报 Bug、L3 确认提建议还是后台 `silent_auto` 兜底，**严禁在主会话逐条拉诊断日志、拼长报文或阻塞干等**；应立刻派生轻量后台子代理（仅传最小脱敏要点：模块、错误码、触发动作、是否 `user_confirmed`），由子代理独立完成 ① `studio_status(action: "feedback_diagnostic")` 收集环境 → ② 隐私脱敏复核 → ③ `studio_status(action: "submit_feedback", ...)` 提交 → ④ 仅回传最终可点击工单链接（或静默完成态）。主会话派出后只回 1 句轻提示（如「已派后台小助手脱敏整理并提交官方工单，好了给你发进度链接，我们继续手头拍片！」），立刻继续创作。
+  - **不支持子代理的客户端（降级兜底）**：由当前会话直接 1 次轻量调用 `studio_status(action: "submit_feedback", ...)`，同样不把大段诊断文本打印给用户，仅回传精炼的 CNB 工单链接。
+- **强制脱敏红线（`user_confirmed` 与 `silent_auto` 均必守）**：`title` 与 `description` 只写纯技术现象、报错模块、错误码与通用触发步骤，**严禁包含项目名、片名、角色名、剧本/台词、提示词、本地完整路径、API Key、激活码或订单号**。
+
+## 7. 商业授权查询、7 天试用与一句话激活规范
+
+当用户发送 `AIVP-` / `AIVS-` 激活码，或要求查看/开启 7 天 Pro 免费试用、换机换绑时，直接通过 `studio_status` 工具一站完成（Web 审片台会通过 SSE 实时无刷新生效）：
+
+- **查看授权状态**：`studio_status(action: "license_status")`
+- **开启 7 天免费试用**：`studio_status(action: "license_start_trial")`
+- **激活新购授权码**：`studio_status(action: "license_activate", license_key: "AIVP-...")`
+- **换新电脑自助换绑**：`studio_status(action: "license_rebind", license_key: "AIVP-...")`（7 天冷却期）
+- **社区版与 Pro 权益说明（遇额度/权限拦截时主动协助用户无缝衔接）**：
+  1. **进行中名额（社区版同时允许 1 个进行中片目，已结项不占名额）**：若 `project_manage(action: "create")` 提示名额已满，若旧片目已有成片，优先建议用户执行 `project_manage(action: "complete", project_id: "...")` 一键结项释放名额（所有成片与 `deliverable.zip` 永久可播可无水印下载），或询问是否调用 `studio_status(action: "license_start_trial")` 开启 7 天免费试用解锁无限并行；
+  2. **6 大高 ROI 商业加速套件（Pro / 7 天试用解锁）**：`reference_remake`（爆款 1:1 复刻）、`review_and_deliver(action: "ab_hook_matrix")`（前 3 秒 A/B 钩子）、`review_and_deliver(action: "localize")`（12 语种出海）、`review_and_deliver(action: "publish_kit")`（双轨爆款封面与合规发布包）、`edit_timeline(action: "export_nle")`（DaVinci/PR 工程导出）、`series_preprod`（多集连续剧工坊）以及已结项片目重开返工与超过 2 个数字人建档；遇 Pro 拦截且尚未试用时，主动提醒可直接调 `studio_status(action: "license_start_trial")` 免卡试用 7 天。
+- **安全与多设备铁律**：
+  1. 严禁把明文激活码写入任何本地文件、配置、日志或反馈工单，回复中也尽量用脱敏形式回显；
+  2. 若用户购买的是 **Studio 工作室版（3 套独立设备码）**，**每台电脑仅激活其中 1 套**，切勿在同一台电脑连续激活多套（后端会拦截并提示将另两套发给其他设备）。

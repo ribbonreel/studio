@@ -1,0 +1,23 @@
+# Local runtime secrets & working folders (never commit!)
+.env
+*.env
+!.env.example
+kit/.env
+kit/inbox/
+kit/outputs/
+inbox/
+outputs/
+secrets.enc
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+.vscode/
+.idea/
