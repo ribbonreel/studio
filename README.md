@@ -1,6 +1,6 @@
 # RibbonReel
 
-[![Version](https://img.shields.io/badge/version-v1.0.65-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.68-blue)](./CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED)](https://github.com/ribbonreel/studio/pkgs/container/studio)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -13,9 +13,9 @@ RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default
 
 - **Zero-Python pure-Go single container (`v1.0.64+`)**: One static `CGO_ENABLED=0` Go binary + embedded Web Console + bundled `whisper-cli` (`ggml-base-q5_1.bin`), standalone `ffmpeg`/`ffprobe`, Typst, and Noto fonts (`linux/amd64`, `linux/arm64`). Runs smoothly on an 8 GB laptop.
 - **Zero API markup (BYOK)**: Calls your own official vendor APIs directly (Google Gemini/Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, or any OpenAI-compatible gateway). Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
-- **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, and AES-256-GCM encrypted `/data/secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind an active subscription.
+- **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, and AES-256-GCM encrypted `/data/secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind a recurring fee.
 
-> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.65`).
+> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.68`).
 
 ---
 
@@ -169,12 +169,12 @@ All tiers use your own official vendor APIs (**0% markup**) and include a built-
 
 | Tier | Price | What's Included |
 | :--- | :--- | :--- |
-| **Community** | **$0 forever** | 1 active in-progress project at a time (unlimited completed projects), full 5-station pipeline, local Whisper rough-cut, 2.5D motion comics, 7 animation presets, surgical single-shot rerender, 1080p watermark-free export, **single-track `.otio` NLE export**, all 16 MCP tools, up to 2 avatar profiles. |
-| **30-Day Pass** | **$19 one-time** *(no auto-renewal)* | 30 days of full Pro access: unlimited parallel active projects, unlimited avatar profiles, and all 6 commercial accelerators (`reference_remake`, `$0` `ab_hook_matrix`, 12-language `localize`, `publish_kit`, full multi-track DaVinci `.otio` / Premiere `.xmeml` NLE export, multi-episode `series_preprod`). |
-| **Pro License** | **$99 Founding** *(regular $119)* | **Own forever** (JetBrains-style Perpetual Fallback offline graduation) + **1 year of updates** + 14-day offline grace + all Pro features on 1 machine (self-service rebind every 7 days). |
-| **Studio Pack (3 Seats)** | **$249 Founding** *(regular $299)* | **3 independent machine seats**, each with Perpetual Fallback (own forever) + 1 year of updates + 14-day offline grace + team BYOK onboarding & commercial invoicing. |
+| **Community** | **$0 forever** | 1 active in-progress project at a time (unlimited completed archive + **24-hour** reopen undo window), 0-Key Whisper rough-cut, **basic single-track `.otio` export**, 6 starter templates, 2.5D motion comics, 7 animation presets, surgical single-shot rerender, 1080p watermark-free export, all 16 MCP tools, 7-day no-card Pro trial. |
+| **30-Day Pass** | **$19 one-time** *(no auto-renewal)* | 30 days of full Pro access (upgrading stacks remaining days): unlimited parallel active projects, unlimited cast profiles, and all 6 commercial accelerators (`reference_remake`, `$0` `ab_hook_matrix`, 12-language `localize`, `publish_kit`, **multi-track DaVinci `.otio` & Premiere `.xmeml` export**, multi-episode `series_preprod`). |
+| **Pro License** | **$79 Founding** *(First 200 · regular $99)* | **Own current version forever** (JetBrains-style Perpetual Fallback offline graduation) + **1 year of updates** + **optional 50% renewal `$49/yr`** (never locks existing version if unrenewed) + 14-day offline grace on 1 machine (self-service rebind every 7 days). |
+| **Studio Pack (3 Seats)** | **$199 Founding** *(First 200 · regular $249 · $66.3/seat, saves 16.0%)* | **3 independent machine seats**, each with Perpetual Fallback (own forever) + **1 year of updates** + **optional 50% renewal `$119/yr`** + 14-day offline grace + team BYOK onboarding & commercial invoicing. |
 
-Get started or purchase at [ribbonreel.com](https://ribbonreel.com/) · Sales, USD invoicing & support: `support@ribbonreel.com`
+Get started or purchase at [ribbonreel.com](https://ribbonreel.com/#buy) · Sales, USD invoicing & support: `support@ribbonreel.com`
 
 ---
 

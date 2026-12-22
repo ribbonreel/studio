@@ -60,6 +60,12 @@ fi
 
 TARGET_DIR="${AIVIDEO_HOME:-$HOME/aivideo-studio}"
 PLACEHOLDER="replace-with-random-48-hex-token"
+NO_OPEN="${STUDIO_NO_OPEN:-0}"
+for arg in "$@"; do
+  case "${arg}" in
+    --no-open) NO_OPEN=1 ;;
+  esac
+done
 
 msg() { if [ "${LANG_MODE}" = "zh" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 log() { printf '== %s\n' "$*"; }
@@ -291,13 +297,33 @@ if [ -d "${HOME}/Library/Application Support/CherryStudio" ] || [ -d "${HOME}/Li
     "检测到 Cherry Studio（请在 设置 -> MCP 服务器 -> 添加 -> 从 JSON 导入 中填入）：")"
   echo "  {\"mcpServers\":{\"ai-video\":{\"url\":\"${MCP_URL}\",\"headers\":{\"Authorization\":\"Bearer ${TOKEN}\"}}}}"
 fi
+WEB_URL="http://127.0.0.1:${PORT}/?token=${TOKEN}"
 echo
 echo "=========================================================="
 echo "$(msg "RibbonReel is ready (open a new AI chat session to load MCP)" "AI Video Studio 已就绪（MCP 配置在新开的 AI 会话里生效）")"
-echo "$(msg "Web Console" "Web 审片台"): http://127.0.0.1:${PORT}/?token=${TOKEN}"
+echo "$(msg "Web Console" "Web 审片台"): ${WEB_URL}"
 if [ "${BIND_HOST}" = "0.0.0.0" ] && [ -n "${LAN_IP}" ]; then
   echo "$(msg "LAN Preview" "局域网访问"): http://${LAN_IP}:${PORT}/?token=${TOKEN}"
 else
   echo "$(msg "Bind host  : ${BIND_HOST} (localhost-only; set STUDIO_BIND_HOST=0.0.0.0 in .env for LAN/mobile QR preview)" "监听地址  : ${BIND_HOST}（默认仅本机；如需局域网/手机扫码审片请在 .env 设 STUDIO_BIND_HOST=0.0.0.0）")"
 fi
 echo "=========================================================="
+
+open_console_if_desktop() {
+  case "${NO_OPEN}" in
+    1|true|TRUE|yes|YES) return 0 ;;
+  esac
+  # 仅在本机交互桌面环境尝试自动打开，SSH / CI / 无桌面环境静默跳过。
+  if [ -n "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}${CI:-}${GITHUB_ACTIONS:-}${BUILDKITE:-}${GITLAB_CI:-}" ]; then
+    return 0
+  fi
+  if [ "$(uname -s)" = "Darwin" ]; then
+    if command -v open >/dev/null 2>&1; then
+      open "${WEB_URL}" >/dev/null 2>&1 && echo "已尝试自动在默认浏览器打开 Web 审片台（传 --no-open 或设 STUDIO_NO_OPEN=1 可关闭）。" || true
+    fi
+  elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+    (nohup xdg-open "${WEB_URL}" >/dev/null 2>&1 </dev/null &) 2>/dev/null || true
+    echo "已尝试自动在默认浏览器打开 Web 审片台（传 --no-open 或设 STUDIO_NO_OPEN=1 可关闭）。"
+  fi
+}
+open_console_if_desktop

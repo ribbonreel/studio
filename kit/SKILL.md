@@ -10,7 +10,12 @@ description: >-
 
 # AI Video Studio — 商业版 AI 导演操作手册（16 个 MCP 工具）
 
-> **强制铁律（每次建项目 / 出图 / 跑片必守）**：绝不只丢一个裸 `project_id` 给用户！只要创建了项目/剧集或启动了流水线，**第一条回复必须原样附上 MCP 返回的完整可点击 `web_url`**（已自动携带免密直达参数，切勿截断 `?token=...`，用户点开即免输口令自动登录；若跑在局域网/虚拟机则换成宿主机 IP）；每生成定妆照、首帧或封面，必须同步附 `media_url` / 预览图让用户当场看效果！
+> **强制铁律（Web 看台露出节奏与强门禁，每次创作必守）**：
+> 1. **开场分屏 + 遵循 `console_hint`**：所有 16 个 MCP 工具都会返回 `web_url` 与状态感知 `console_hint`（含 `node`、`console_connected`、`yield_to_user`、`markdown_link`、`hint_zh`）。首次建档/缺 Key（N0/N1/N2）且 `console_connected=false` 时，立刻给出短链并建议用户**左右分屏（左对话、右看台）**；
+> 2. **统一用 Markdown 语义短链**：一律直接复用 `console_hint.markdown_link`（如 `[打开看台 · 分镜板](url)`，完整保留 `?tab=`/`?modal=`/`?token=` 免密直达），绝不把超长裸 URL 直接甩进终端防折行断链，也绝不只报裸 `project_id`；
+> 3. **严守 `yield_to_user: true` 强确认门禁**：到达视觉/资金强门禁节点（N3 资料核验、N4 分镜定稿含 0-Key、N5 定妆声纹、N6 首尾帧+Animatic+报价、N8 视频审片含多模态客户端、N15 名额/授权）时，**本轮必须停下来交还用户确认后再推进下一步**；
+> 4. **0-Key 客户端生图「画一张、立刻导一张」**：每画好 1 张定妆/空镜/首帧，**立即调 1 次 `import_asset_image(action: "import")` 入库**，让 Web 看台实时逐张亮图，严禁攒满整批最后一起导；
+> 5. **看台在线不刷屏**：当 `console_hint.console_connected == true` 且非强门禁节点时，口播当前进度即可，无需每轮反复刷长链。
 
 Web 审片台（`http://127.0.0.1:8790`）用于看片、审核分镜、试听配乐、预览抖音/小红书手机真机效果、导出 `deliverable.zip` 和生成只读审片链接；所有创作、改剧本、修镜头、导入素材和触发渲染全部通过 MCP（`http://127.0.0.1:8790/mcp`）完成。
 
@@ -224,19 +229,22 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 > - **支持视频、没有生图**：客户端能生图 → `image_gen=client_import`（¥0）；客户端不能生图 → 优先同厂商 Key 复用（Seedance→即梦 Seedream、万相视频→万相生图、硅基流动→`Qwen/Qwen-Image`）或补配云端生图，并坦诚提示纯文生视频（T2V）跨镜易漂移、纯 V2V 复刻仍需角色图。
 > - **客户端不支持看图（或 DeepSeek/通义/豆包/硅基/MiniMax 纯文本模型误勾选复用）**：严禁依赖 `vision_audit=client_direct` 假装能审片或静默跳过；立刻引导关闭 `reuse_text_gen` 并配置低成本云端视觉模型（优先复用已有 Key：`qwen-vl-plus` / `doubao-1-5-vision-pro-32k-250115` / 硅基流动 `Qwen/Qwen2.5-VL-72B-Instruct` / `gemini-2.5-flash`），写完调 `setup_models(action: "probe", slot: "vision_audit")` 验绿灯。
 
-## 3. 实时进度汇报、Web 链接与出图预览铁律（每次创作必守）
+## 3. 实时进度汇报、Web 看台露出节奏与出图预览铁律（每次创作必守）
 
-**不要让用户干等或自己盲找页面！** 所有核心 MCP 工具（`project_manage`、`workflow_run`、`shot_manage`、`media_generate`、`review_and_deliver`、`import_asset_image`、`series_preprod`）现在都会自动返回可点击的 `web_url`、`media_url`、`progress` 进度摘要，并在有生成图片时直接附带内联缩略图预览（`ImageContent`）。AI 客户端必须遵守：
+**不要让用户干等或自己盲找页面！** 所有 16 个 MCP 工具均返回带免密直达参数的 `web_url`、绝对路径 `media_url` 与状态感知 `console_hint`（自动感知浏览器 SSE 是否在线）。AI 客户端必须遵守：
 
-1. **建项目 / 开跑流水线第一时间甩出实时进度页链接**：
-   - 调完 `project_manage(create)`、`series_preprod(create_series)` 或 `workflow_run(start)` 后，立刻把返回的 `web_url`（如 `http://127.0.0.1:8790/projects/<id>`；若在局域网/虚拟机，自动替换成宿主机可达 IP 并提醒首次打开拼 `?token=<STUDIO_API_TOKEN>`）发给用户，提示「点这里可实时看分镜进度、角色定妆和成片播放」。
-2. **长耗时任务分阶段实时播报进度**：
-   - 启动 `workflow_run` 或 `media_generate` 后，每 15–30 秒轮询一次 `workflow_run(action: "status")`，结合返回的 `progress.rendered_shots / progress.total_shots`、`progress.active_plates` 与 `progress.latest_message` 主动向用户汇报当前站点进度，绝不静默干等几分钟不吱声。
-3. **每出图 / 出封面 / 出成片立刻展示给用户看**：
-   - Station 2 定妆完成、单镜 `shot_manage(get)`、导入定妆 `import_asset_image` 或生成封面 `review_and_deliver(publish_kit)` 后：
-     - 支持直接渲染图片的客户端直接展示返回的图片（或展示 `media_url` 链接）；
-     - 同步把 `web_url` 与对应的 `media_url` 列给用户核对人物不换脸、画面构图满意后再进入下一站；
-   - 成片交付完成后，给出 Web 审片台链接、成片/封面 `media_url` 与宿主机 `./outputs/` 导出路径。
+1. **开场分屏锚定 + 统一用 Markdown 语义短链**：
+   - 首次连通（N0 缺 Key 指 `/?modal=setup`）、建项目（N1）或拆完参考片（N2）时，若 `console_hint.console_connected == false`，立即附上 `console_hint.markdown_link`（如 `[打开看台 · 项目看台](url)`，绝不截断 `?tab=`/`?modal=`/`?token=`，局域网替换宿主机 IP），建议用户左右分屏看实时动态刷新。
+   - 若 `console_hint.console_connected == true` 且 `yield_to_user == false`，看台已在线自动逐项刷新，口播进展即可免刷长链。
+2. **N0–N15 看台露出节奏与强门禁速查表**：
+   | 阶段 | 节点 | 看台深链 | 门禁要求 |
+   | :--- | :--- | :--- | :--- |
+   | 开场锚定 | **N0 / N1 / N2** | `/?modal=setup` · `/projects/{id}?tab=shots` | 未连看台发 Markdown 短链建议分屏 |
+   | 视觉/资金强门禁 | **N3 / N4 / N5 / N6 / N8 / N15** | `?tab=materials` · `shots` · `assets` · `renders` · `/?modal=license` | **`yield_to_user: true`**：必须暂停交还用户确认后再推进（含 0-Key 写完分镜/导完首帧、报价选档、多模态 MP4 审片） |
+   | 里程碑伴生 | **N7 / N9 / N10 / N11 / N12 / N13 / N14** | `?tab=renders` · `edit-plan` · `delivery` · `publish` · `/series` · `/avatars` · `/bgm` · `/prompts` | 看台未开附短链；看台已开简短口播不刷屏 |
+3. **长耗时任务实时播报 & 每出图立刻亮起**：
+   - 启动 `workflow_run` 或 `media_generate` 后，每 15–30 秒轮询一次 `workflow_run(action: "status")`，结合 `progress.rendered_shots / progress.total_shots`、`progress.active_plates` 与 `progress.latest_message` 口播进展；成片交付完成后直接给出 `progress.master_video_url`、`progress.deliverable_zip_url` 与看台短链。
+   - **0-Key 客户端生图硬节奏**：执行 `client_import` 时，**每画好 1 张图必须立刻调用 1 次 `import_asset_image(action: "import")` 入库**，让 Web 看台实时亮起一张（切勿画完一整批最后统一导）；每完成 Stage-0 定妆（N5）与 Stage-1 首帧（N6），均须停下来让用户在看台核对后再进入下一步。
 4. **`client_direct` / `client_import`（0 云端 Key 直管模式）正确起跑与生图顺序**：
    - 当 `setup_models(action: "get")` 显示 `text_gen.provider == "client_direct"` 时，**不要对 0 分镜项目直接调 `workflow_run(start, entry: "story")`**；应先由当前 AI 客户端通过 `shot_manage(action: "update")` 写入分镜（带 `continuity.location_id` / `wall_orientation` / `lighting_state` 及多人俯视机位 `stage` 坐标，修完返回的 `stage_issues` 与 `entity_state_issues` 后再启动 `assets` / `preflight` / `render`，或启动 `story` 自动做 0-token 合规体检并复用现成分镜；凡由突发声响触发的人物起身/位移/转头必须拆成「前静后动」2 个 `beats`——Beat 1 静止听声、Beat 2 起身迈步，首帧 `posture` 锁在 `seated`/`standing` 严禁提前写 `walking` 防因果倒置）。多集连载开写 EP N 前先调 `series_preprod(action: "continuity_ledger")` 读取上集伤势/服化道/道具归属/伏笔状态，写完分镜调 `review_and_deliver(action: "continuity_audit")` 做 0 费用跨镜与跨集连贯体检，定稿后调 `series_preprod(action: "continuity_commit")` 将本集终态写回连续性账本并自动级联重算后续集。
    - 当 `image_gen.provider == "client_import"` 时，**先调 `import_asset_image(action: "export_image_briefs")`**：商业版（`commercial_hide_prompts: true`）不会拒绝对话，而是返回**脱敏结构化空间简报**（`prompts_redacted: true`，核心编译提示词置空防泄密，完整返回 Stage-0/Stage-1 缺失清单、`status`、`blocked_by`、`stage_issues`、`location_id`/`wall_orientation`/`lighting_state`、`spatial_summary`、`blocking_map_path`/`blocking_map_svg`、`prev_shot_ref`、参考图 `ref_images` 路径与角色、以及 `grid_groups` 2×2 四宫格分组）。

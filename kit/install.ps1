@@ -44,6 +44,7 @@ if ($LangMode -eq 'zh') {
 $Target = if ($env:AIVIDEO_HOME) { $env:AIVIDEO_HOME } else { Join-Path $HOME 'aivideo-studio' }
 $Placeholder = 'replace-with-random-48-hex-token'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
+$NoOpen = ($env:STUDIO_NO_OPEN -in @('1', 'true', 'TRUE', 'yes', 'YES')) -or [bool]($args | Where-Object { $_ -match '^(?i)--?no-?open$' })
 
 function Msg([string]$en, [string]$zh) { if ($LangMode -eq 'zh') { return $zh } return $en }
 function Log($m) { Write-Host "== $m" }
@@ -453,13 +454,22 @@ if ($env:APPDATA -and ((Test-Path (Join-Path $env:APPDATA 'CherryStudio')) -or (
 }
 
 # ---------- 5. Done ----------
+$webUrl = "http://127.0.0.1:$port/?token=$token"
 Write-Host ''
 Write-Host '=========================================================='
 Write-Host (Msg 'RibbonReel is ready (open a new AI chat session to load MCP)' 'AI Video Studio 已就绪（MCP 配置在新开的 AI 会话里生效）')
-Write-Host ((Msg 'Web Console' 'Web 审片台') + ": http://127.0.0.1:$port/?token=$token")
+Write-Host ((Msg 'Web Console' 'Web 审片台') + ": $webUrl")
 if ($bindHost -eq '0.0.0.0' -and $lanIp) {
     Write-Host (Msg "LAN Preview: http://${lanIp}:${port}/?token=$token" "手机局域网看台: 电脑打开看台右上角「手机访问」扫码一键登录 (IP: $lanIp)")
 } else {
     Write-Host (Msg "Bind host  : $bindHost (localhost-only; set STUDIO_BIND_HOST=0.0.0.0 in .env for LAN/mobile QR preview)" "监听地址  : $bindHost（默认仅本机；如需局域网/手机扫码审片请在 .env 设 STUDIO_BIND_HOST=0.0.0.0）")
 }
 Write-Host '=========================================================='
+
+$isDesktop = (-not $NoOpen) -and (-not $env:SSH_CONNECTION) -and (-not $env:SSH_CLIENT) -and (-not $env:CI) -and (-not $env:GITHUB_ACTIONS) -and [Environment]::UserInteractive
+if ($isDesktop) {
+    try {
+        Start-Process $webUrl | Out-Null
+        Write-Host '已尝试自动在默认浏览器打开 Web 审片台（传 -NoOpen / --no-open 或设 $env:STUDIO_NO_OPEN="1" 可关闭）。'
+    } catch { }
+}

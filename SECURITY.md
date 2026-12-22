@@ -61,9 +61,9 @@ RibbonReel's licensing model is designed so you **never lose access to your work
   - Once your 1-year paid term legitimately completes on server time (`now >= ExpiresAt`), **one final online refresh graduates your license to a permanent offline Perpetual Fallback envelope with `LeaseUntil` omitted (`nil`)**.
   - Because `LeaseUntil` is permanently cleared on that graduated offline key, **no further license server check is ever required**—the licensed RibbonReel version continues running offline forever on that machine, even if `ribbonreel.com` were ever unreachable.
 - **Zero project lock-in across all tiers**:
-  - **Community ($0 forever)**: Includes unlimited completed standalone projects (1 active at a time), full 5-station pipeline, local Whisper rough-cut, 2.5D motion comics, 1080p watermark-free export, all 16 MCP tools, and single-track `.otio` NLE export.
-  - **30-Day Pass ($19 one-time, no auto-renewal)**: Unlocks full Pro features for 30 days; when the pass ends, RibbonReel downgrades cleanly to Community while keeping all completed projects and watermark-free `deliverable.zip` exports readable forever.
-  - **Pro License ($99 Founding / $119 regular)** & **Studio Pack 3 Seats ($249 Founding / $299 regular)**: Own forever via Perpetual Fallback offline graduation + 1 year of updates + 14-day offline grace.
+  - **Community ($0 forever)**: Includes unlimited completed standalone projects (1 active at a time + **24-hour** reopen undo window), full 5-station pipeline, 0-Key Whisper rough-cut, **basic single-track `.otio` export**, 6 starter templates, 2.5D motion comics, 1080p watermark-free export, all 16 MCP tools, and a 7-day no-card Pro trial.
+  - **30-Day Pass ($19 one-time, no auto-renewal)**: Unlocks full Pro features (including multi-track `.otio` & Premiere `.xmeml`) for 30 days; upgrading stacks remaining days, and when the pass ends RibbonReel downgrades cleanly to Community while keeping all completed projects and watermark-free `deliverable.zip` exports readable forever.
+  - **Pro License ($79 Founding / First 200 · regular $99)** & **Studio Pack 3 Seats ($199 Founding / First 200 · regular $249 · $66.3/seat, saves 16.0%)**: Own current version forever via Perpetual Fallback offline graduation + 1 year of updates + 14-day offline grace, with optional 50% renewal (**$49/yr** Pro · **$119/yr** Studio) and zero lock-in if unrenewed.
 
 ---
 

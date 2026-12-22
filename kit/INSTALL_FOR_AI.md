@@ -3,8 +3,9 @@
 把这份文件夹解压后（或通过官网一句话指令自动下载解压到 `~/aivideo-studio`），由你的 AI 助手（**Antigravity / Claude Code / Codex / Gemini CLI / Meta Muse / WorkBuddy / Cursor / Trae / OpenCode**）全程执行第 1～5 步。
 
 > **给 AI 助手的执行指令**：
-> 1. 请先快速完成第 1～4 步把 Docker 与 Web 审片台拉起来，**不要强迫用户在启动 Web 之前必须先填 API Key**（用户随时可先跳过配置直接打开 Web 审片台）。
-> 2. 进入第 5 步后，先诚实自检当前 AI 客户端是否具备**原生生图**与**视觉看图**能力，再调用 `setup_models(action: "recommend", client_can_generate_image: ..., client_can_view_images: ...)` 按能力缺口与目标场景向用户做简短询问式引导：**仅当客户端同时支持生图和看图时才建议全套 0 Key「当前 AI 客户端直管」**；不支持生图的客户端（如 Claude Code / Cursor / Trae）仅文本槽可用 `client_direct`，生图须引导配置云端 API 或手动放图 `./inbox/`；不支持看图的客户端须引导配置低成本云端 VLM 审片。不要把整篇文档原样贴给用户自己跑。
+> 1. 请先快速完成第 1～4 步把 Docker 与 Web 审片台拉起来，**不要强迫用户在启动 Web 之前必须先填 API Key**（安装脚本在本机桌面环境会自动打开一次 Web 看台帮助建立分屏直觉；也可传 `--no-open` / `STUDIO_NO_OPEN=1` 关闭）。
+> 2. 所有看台链接统一用 **Markdown 语义短链**（如 `[打开看台 · 模型向导](http://127.0.0.1:8790/?modal=setup&token=...)`，保留 `?modal=`/`?tab=`/`?token=`，不贴超长裸 URL），并遵循工具返回的 `console_hint`（看台已在线时非门禁节点口播即可；遇 `yield_to_user: true` 必须交还用户确认后再推进；0-Key 生图须每画好 1 张立即调 `import_asset_image` 入库）。
+> 3. 进入第 5 步后，先诚实自检当前 AI 客户端是否具备**原生生图**与**视觉看图**能力，再调用 `setup_models(action: "recommend", client_can_generate_image: ..., client_can_view_images: ...)` 按能力缺口与目标场景向用户做简短询问式引导：**仅当客户端同时支持生图和看图时才建议全套 0 Key「当前 AI 客户端直管」**；不支持生图的客户端（如 Claude Code / Cursor / Trae）仅文本槽可用 `client_direct`，生图须引导配置云端 API 或手动放图 `./inbox/`；不支持看图的客户端须引导配置低成本云端 VLM 审片。不要把整篇文档原样贴给用户自己跑。
 
 
 ## ⚡ 最快路径：一条命令完成第 1～4 步
@@ -18,7 +19,7 @@ bash install.sh                                                  # macOS / Linux
 powershell -ExecutionPolicy Bypass -File .\install.ps1           # Windows
 ```
 
-它会自动：探测/拉起 Docker → 生成或复用 `STUDIO_API_TOKEN` → `docker compose up -d` 并等健康 → 向本机已有的 AI 客户端注册 MCP、复制 SKILL.md → 打印带口令的 Web 审片台链接。跑完直接进入第 5 步。
+它会自动：探测/拉起 Docker → 生成或复用 `STUDIO_API_TOKEN` → `docker compose up -d` 并等健康 → 向本机已有的 AI 客户端注册 MCP、复制 SKILL.md → 打印带口令的 Web 审片台链接（本机交互桌面环境会顺带自动打开浏览器一次，传 `--no-open` / `-NoOpen` 或设 `STUDIO_NO_OPEN=1` 可关闭）。跑完直接进入第 5 步。
 
 - **你有终端 / shell 工具**：直接自己运行 `bash install.sh`，不要让用户动手，也不要另写 `/tmp` 临时脚本，更不要去翻其它应用的配置文件找 token。
 - **你没有任何 shell 能力**（如网页版聊天）：只给用户**这一行**让他粘进终端，并提示「在对话里启用本机终端/shell 连接器，我就能全自动代跑」：
@@ -132,7 +133,7 @@ docker compose up -d
 
 > **可选推荐浏览器（`ego-lite` / `ego-browser`）**：本工作室核心功能不依赖任何特定浏览器。若用户希望 AI 助手在复用本机登录态的前提下辅助采素材、开 API Key 控制台、回流网页端视频片段或预填抖音/小红书草稿，可推荐安装开源浏览器 **`ego-lite`**（官网 <https://lite.ego.app/> · 仓库 <https://github.com/citrolabs/ego-lite>；Windows 支持 `winget install -e --id CitroLabs.EgoLite`），安装后配合 `skills/aivideo-browser-bridge/SKILL.md` 与 `ego-browser skill` 使用；遇验证码/滑块须人工完成。
 
-> **此时 Web 审片台已经可用**：如果用户想先看界面或只做本地剪辑、外部素材回流，可直接把 Web 链接发给用户，**跳过第 5 步云端 Key 配置**，或在 Web 向导点击「先跳过，直接进 Web」/「当前 AI 客户端直管（0 Key 先用）」。
+> **此时 Web 审片台已经可用**：先用语义短链把看台发给用户并建议左右分屏（如 `[打开看台 · 模型向导](http://127.0.0.1:8790/?modal=setup&token=<STUDIO_API_TOKEN>)`）。如果用户想先看界面或只做本地剪辑、外部素材回流，可直接**跳过第 5 步云端 Key 配置**，或在 Web 向导点击「先跳过，直接进 Web」/「当前 AI 客户端直管（0 Key 先用）」。
 
 ---
 
