@@ -6,12 +6,12 @@ This roadmap tracks shipped milestones, near-term engineering priorities, and fi
 
 ## Shipped Milestones (`v1.0.x`)
 
-- **Zero-Python Pure-Go Single Container (`v1.0.64+`)**: Static `CGO_ENABLED=0` Go binary + embedded Web Console + bundled `whisper-cli` (`ggml-base-q5_1.bin`), standalone `ffmpeg`/`ffprobe`, Typst, and Noto fonts (`linux/amd64`, `linux/arm64`). Runs smoothly on an 8 GB laptop with zero local GPU.
-- **Local-First Security & 16 Native MCP Tools**: Default `127.0.0.1:8790` localhost binding, mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, AES-256-GCM encrypted `/data/secrets.enc`, idempotent `remote_jobs` billing ledger, and 16 Streamable HTTP MCP tools.
+- **Zero-Python Pure-Go Native Desktop Runtime**: Static `CGO_ENABLED=0` Go sidecar + native desktop app + embedded Web Console + bundled `whisper-cli` (`ggml-base-q5_1.bin`), standalone `ffmpeg`/`ffprobe`, Typst, and Noto fonts. Runs smoothly on an 8 GB laptop with zero local GPU and no container daemon.
+- **Local-First Security & 16 Native MCP Tools**: Default `127.0.0.1:8790` localhost binding, mandatory 48-hex `STUDIO_API_TOKEN`, scoped `inbox/` & `outputs/`, AES-256-GCM encrypted `secrets.enc`, idempotent `remote_jobs` billing ledger, and 16 Streamable HTTP MCP tools.
 - **10 Production Verticals & 7 Locked Animation Styles**: Covers `$0`-video-render 2.5D motion comics, 7 non-photorealistic animation presets, live-action short dramas & multi-episode series workshop, zero-key raw-footage rough cuts, beat-snapped montages, 1:1 reference remakes, e-commerce UGC ads with `$0` A/B opening hooks, 12-language localization, documentaries, and visual essays.
 - **Zero-Key Raw-Footage Rough-Cut & Multi-Track Finishing**: Local Whisper word-level transcript, `paper_edit` silence/stumble removal, eye-line punch-ins, CC0/CC-BY `hunt_audio`, zero AI watermark on pure real footage, and 540p partial timeline previews.
 - **Visual & Spatial Continuity Gates**: Multimodal AI client vision review or dedicated cloud VLM audit, cross-shot character/prop continuity tracking, reverse-shot spatial wall guards, and 11-platform subtitle safe zones.
-- **Cross-Platform Kit & Perpetual Fallback Licensing**: Auditable `docker compose` kit, macOS/Linux/Windows installers with auto-registration for Claude Code, Codex, Cursor, **Windsurf**, Antigravity, Gemini CLI, and Trae, `doctor.sh --fix`, and JetBrains-style Perpetual Fallback offline graduation.
+- **One-Command MCP Wiring & Perpetual Fallback Licensing**: Built-in `aivideo mcp-install` auto-registration for T3 Code, Orca, Claude Code, Codex, Cursor, **Windsurf**, Antigravity, Gemini CLI, Cline, and Trae, plus JetBrains-style Perpetual Fallback offline graduation.
 
 ---
 

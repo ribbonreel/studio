@@ -1,15 +1,18 @@
 # RibbonReel Changelog
 
-User-facing release notes for **RibbonReel** commercial container images (`ghcr.io/ribbonreel/studio:latest`). Machine-readable latest manifest: [`https://ribbonreel.com/v1/updates/manifest.json`](https://ribbonreel.com/v1/updates/manifest.json).
+User-facing release notes for the **RibbonReel** Native Desktop App. Machine-readable latest manifest: [`https://ribbonreel.com/v1/updates/manifest.json`](https://ribbonreel.com/v1/updates/manifest.json).
 
 Upgrade safely without losing projects, assets, or encrypted keys:
 
-```bash
-bash upgrade.sh --lang en                                     # macOS / Linux
-powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
-```
+- Click **Check for Updates** from the RibbonReel Desktop App system tray (or install the latest desktop release from [ribbonreel.com](https://ribbonreel.com/)).
+- Run `aivideo mcp-install` whenever you want to refresh MCP configs or `SKILL.md` across local AI clients.
 
 ---
+
+## v1.0.72 (2026-12-23)
+
+- **Native Desktop Architecture Cleanup**: Retired legacy container deployment kits and shell installers in favor of the standalone native desktop runtime (`127.0.0.1:8790` + `aivideo mcp-install`), simplifying setup and eliminating container daemon requirements.
+- **Commercial Runtime Hardening**: Hardened commercial builds with compile-time encrypted internal craft assets and stripped unauthenticated documentation/schema exposure from production distributions.
 
 ## v1.0.65 (2026-12-22)
 
@@ -18,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
 
 ## v1.0.64 (2026-12-22)
 
-- **Zero-Python Pure-Go Single Container**: Removed all residual Python helper scripts from the runtime image, shipping a 100% pure-Go core (`CGO_ENABLED=0`) alongside standalone `ffmpeg`/`ffprobe`, `whisper-cli`, and `typst` for smaller images, faster cold starts, and cleaner security audits.
+- **Zero-Python Pure-Go Runtime**: Removed all residual Python helper scripts from the runtime, shipping a 100% pure-Go core (`CGO_ENABLED=0`) alongside standalone `ffmpeg`/`ffprobe`, `whisper-cli`, and `typst` for faster cold starts and cleaner security audits.
 - **Unified `fal.ai` Video & Image Drivers**: Added first-class `fal.ai` video and image generation support for global BYOK workflows.
 
 ## v1.0.63 (2026-12-22)
@@ -33,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
 
 ## v1.0.59 (2026-12-22)
 
-- **Mobile LAN Review Console (PWA)**: Added opt-in LAN mobile QR pairing (`STUDIO_BIND_HOST=0.0.0.0`), 5-minute one-time pairing codes, read-only review links, and a mobile PWA review layout.
+- **Mobile LAN Review Console (PWA)**: Added opt-in LAN mobile QR pairing, 5-minute one-time pairing codes, read-only review links, and a mobile PWA review layout.
 
 ## v1.0.58 (2026-12-22)
 
@@ -42,11 +45,10 @@ powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
 ## v1.0.57 (2026-12-22)
 
 - **Mandatory Visual Audit Gate**: Supports direct visual inspection by multimodal AI clients or a dedicated cloud VLM (with same-vendor API key reuse).
-- **Delivery & Windows Ops**: Auto-export finished masters to `./outputs/`, paginated review for >6-shot projects, adaptive thumbnail compression, and native Windows `upgrade.ps1` / `doctor.ps1`.
+- **Delivery & Cross-Platform Ops**: Auto-export finished masters to `outputs/`, paginated review for >6-shot projects, adaptive thumbnail compression, and cross-platform diagnostics.
 
 ## v1.0.49 – v1.0.56 (2026-12-22)
 
-- **Self-Healing Diagnostics**: Added `doctor.sh --fix` for macOS/Linux (Docker autostart + container restart policy repair) and detached Windows Docker Desktop startup in `install.ps1` to avoid terminal job-object teardown.
 - **Per-Shot Concurrent Isolation & Voice Audition**: Isolated single-shot QC retries during parallel renders, exposed `AIVIDEO_PIPELINE__*` concurrency knobs, and added character/narration voice auditioning in the Web Console.
 
 ## v1.0.21 – v1.0.48 (2026-12-21)
@@ -56,4 +58,4 @@ powershell -ExecutionPolicy Bypass -File .\upgrade.ps1 -Lang en  # Windows
 
 ## v1.0.6 – v1.0.20 (2026-12-20)
 
-- **Bundled Whisper & Reference Remake**: Shipped `whisper-cli` + `ggml-base-q5_1.bin` inside the container, offline `reference_remake` decomposition & 4-dimension fidelity compare, `$0`-video-render 2.5D motion comics, cross-platform `install.sh` / `install.ps1`, and opt-out `DO_NOT_TRACK=1`.
+- **Bundled Whisper & Reference Remake**: Shipped bundled `whisper-cli` + `ggml-base-q5_1.bin`, offline `reference_remake` decomposition & 4-dimension fidelity compare, `$0`-video-render 2.5D motion comics, and opt-out `DO_NOT_TRACK=1`.
