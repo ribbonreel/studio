@@ -22,7 +22,7 @@ Each linked recipe file includes ready-to-use **English** and **Chinese** prompt
 | :--- | :--- | :--- |
 | [01 — Comics & Multi-Style Animation](./01-manju-and-animation.md) | 1. AI Comics & Motion Comics<br>2. Multi-Style Animation (7 non-photorealistic presets) | Text-only; 2.5D `motion_comic` incurs **$0** video-render API cost |
 | [02 — Live-Action Short Dramas & Series](./02-drama-and-series.md) | 3. AI Live-Action Short Dramas & Multi-Episode Series Workshop | Text-only; character/prop anchors, surgical single-shot rerender, shared series bible |
-| [03 — Raw-Footage Rough-Cut & NLE Export](./03-raw-editing-and-nle.md) | 4. Talking-Head / Vlog Auto Rough-Cut<br>5. Beat-Snapped Montage & NLE Export | `./inbox/` local footage; **$0 cloud cost, 0 API key**, zero AI watermark on real footage, DaVinci `.otio` / Premiere `.xmeml` |
+| [03 — Raw-Footage Rough-Cut & Montage](./03-raw-editing.md) | 4. Talking-Head / Vlog Auto Rough-Cut<br>5. Beat-Snapped Montage | `./inbox/` local footage; **$0 cloud cost, 0 API key**, zero AI watermark on real footage, multi-track finishing & 540p preview |
 | [04 — Reference Remake, UGC & Localization](./04-remake-ecommerce-localization.md) | 6. 1:1 Reference Video Remake & Character Swap<br>7. E-Commerce Product UGC + A/B Hooks<br>8. 12-Language Localization | Reference clip / product photo / existing master; **$0** offline decompose, `$0` A/B hooks, `$0` video-rerender localization |
 | [05 — Documentaries & Visual Essays](./05-documentary-and-explainer.md) | 9. Humanistic / Food / Field Documentaries<br>10. Explainers, Visual Essays & Commentary | Text or article draft; paced narration guard, 0-key CC0 instrumental BGM, Typst `corner_tag` & `lower_third` overlays |
 

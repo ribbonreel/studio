@@ -16,7 +16,7 @@ body:
     attributes:
       label: RibbonReel Version
       description: Found in the Web Console header or at `http://127.0.0.1:8790/api/v1/studio/capabilities`
-      placeholder: "e.g. v1.0.70"
+      placeholder: "e.g. v1.0.71"
     validations:
       required: true
 

@@ -1,6 +1,6 @@
 # RibbonReel
 
-[![Version](https://img.shields.io/badge/version-v1.0.70-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.71-blue)](./CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED)](https://github.com/ribbonreel/studio/pkgs/container/studio)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -9,13 +9,13 @@
 
 **A local-first, zero-Python Docker video production and automated editing studio controlled via 16 native MCP tools.**
 
-RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default) and connects to **T3 Code, Orca, Claude Code, Codex, Cursor, Windsurf, Antigravity (AGY), Gemini CLI, Cline, and OpenCode** over Streamable HTTP MCP (with built-in right-side browser launch buttons via `t3.json`, `open-browser.sh` / `open-browser.ps1`, `.claude/launch.json`, and `.vscode/tasks.json`). Direct full-spectrum videos—from zero-key raw-footage rough cuts and DaVinci/Premiere NLE exports to 2.5D motion comics, 7 locked animation styles, short dramas, product UGC ads, reference remakes, and 12-language localization—with zero API credit markups and no local GPU.
+RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default) and connects to **T3 Code, Orca, Claude Code, Codex, Cursor, Windsurf, Antigravity (AGY), Gemini CLI, Cline, and OpenCode** over Streamable HTTP MCP (with built-in right-side browser launch buttons via `t3.json`, `open-browser.sh` / `open-browser.ps1`, `.claude/launch.json`, and `.vscode/tasks.json`). Direct full-spectrum videos—from zero-key raw-footage rough cuts and multi-track timeline finishing to 2.5D motion comics, 7 locked animation styles, short dramas, product UGC ads, reference remakes, and 12-language localization—with zero API credit markups and no local GPU.
 
 - **Zero-Python pure-Go single container (`v1.0.64+`)**: One static `CGO_ENABLED=0` Go binary + embedded Web Console + bundled `whisper-cli` (`ggml-base-q5_1.bin`), standalone `ffmpeg`/`ffprobe`, Typst, and Noto fonts (`linux/amd64`, `linux/arm64`). Runs smoothly on an 8 GB laptop.
 - **Zero API markup (BYOK)**: Calls your own official vendor APIs directly (Google Gemini/Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, or any OpenAI-compatible gateway). Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
 - **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, and AES-256-GCM encrypted `/data/secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind a recurring fee.
 
-> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.70`).
+> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.71`).
 
 ---
 
@@ -144,8 +144,8 @@ Copy-paste English & Chinese director prompts live in [`recipes/README.md`](./re
 | 1 | **AI Comics / Motion Comics** | Text only | 2D cel-shaded style lock + **$0** video-render 2.5D `motion_comic` + comic bubbles/stickers | [Open](./recipes/01-manju-and-animation.md) |
 | 2 | **Multi-Style Animation** | Text only | 7 locked non-photorealistic presets (2D/3D Guoman, Anime, Webtoon, Ink Wash, Clay Stop-Motion, Pixar 3D) | [Open](./recipes/01-manju-and-animation.md) |
 | 3 | **AI Live-Action Short Dramas & Series** | Text only | Character/prop anchors, $0 spatial preflight, surgical single-shot rerender, multi-episode workshop | [Open](./recipes/02-drama-and-series.md) |
-| 4 | **Raw-Capture Auto Rough-Cut** | Footage in `./inbox/` | **$0 cloud cost, 0 API key**: built-in Whisper, `paper_edit` filler/silence removal, eye-line punch-in, zero AI watermark on real footage | [Open](./recipes/03-raw-editing-and-nle.md) |
-| 5 | **Beat-Synced Montage + NLE Export** | Clips in `./inbox/` | **$0 cloud cost**: 0-key CC0/CC-BY `hunt_audio`, `beat_snap`, export DaVinci Resolve (`.otio`) & Premiere Pro (`.xmeml`) | [Open](./recipes/03-raw-editing-and-nle.md) |
+| 4 | **Raw-Capture Auto Rough-Cut** | Footage in `./inbox/` | **$0 cloud cost, 0 API key**: built-in Whisper, `paper_edit` filler/silence removal, eye-line punch-in, zero AI watermark on real footage | [Open](./recipes/03-raw-editing.md) |
+| 5 | **Beat-Synced Montage** | Clips in `./inbox/` | **$0 cloud cost**: 0-key CC0/CC-BY `hunt_audio`, `beat_snap`, multi-track finishing & 540p fast preview | [Open](./recipes/03-raw-editing.md) |
 | 6 | **1:1 Reference Video Remake** | Ref clip + hero photo | **$0** offline `reference_remake(decompose)`, V2V character swap, expression sync, 4-dimension fidelity score | [Open](./recipes/04-remake-ecommerce-localization.md) |
 | 7 | **E-Commerce UGC Ads + A/B Hooks** | Product photo | `prop_plate` packaging lock, **$0**-render 3s `ab_hook_matrix` (up to 5 hooks), 11-platform compliance scan | [Open](./recipes/04-remake-ecommerce-localization.md) |
 | 8 | **12-Language Localization** | Existing video | **$0** video-rerender `localize` (12 languages, up to 6 per run), bilingual subtitles + optional TTS, TikTok/Reels/Shorts safe zones | [Open](./recipes/04-remake-ecommerce-localization.md) |
@@ -169,8 +169,8 @@ All tiers use your own official vendor APIs (**0% markup**) and include a built-
 
 | Tier | Price | What's Included |
 | :--- | :--- | :--- |
-| **Community** | **$0 forever** | 1 active in-progress project at a time (unlimited completed archive + **24-hour** reopen undo window), 0-Key Whisper rough-cut, **basic single-track `.otio` export**, 6 starter templates, 2.5D motion comics, 7 animation presets, surgical single-shot rerender, 1080p watermark-free export, all 16 MCP tools, 7-day no-card Pro trial. |
-| **30-Day Pass** | **$19 one-time** *(no auto-renewal)* | 30 days of full Pro access (upgrading stacks remaining days): unlimited parallel active projects, unlimited cast profiles, and all 6 commercial accelerators (`reference_remake`, `$0` `ab_hook_matrix`, 12-language `localize`, `publish_kit`, **multi-track DaVinci `.otio` & Premiere `.xmeml` export**, multi-episode `series_preprod`). |
+| **Community** | **$0 forever** | 1 active in-progress project at a time (unlimited completed archive + **24-hour** reopen undo window), 0-Key Whisper rough-cut, multi-track timeline & 540p fast preview, 6 starter templates, 2.5D motion comics, 7 animation presets, surgical single-shot rerender, 1080p watermark-free export, all 16 MCP tools, 7-day no-card Pro trial. |
+| **30-Day Pass** | **$19 one-time** *(no auto-renewal)* | 30 days of full Pro access (upgrading stacks remaining days): unlimited parallel active projects, unlimited cast profiles, and all 5 commercial accelerators (`reference_remake`, `$0` `ab_hook_matrix`, 12-language `localize`, `publish_kit`, multi-episode `series_preprod`). |
 | **Pro License** | **$79 Founding** *(First 200 · regular $99)* | **Own current version forever** (JetBrains-style Perpetual Fallback offline graduation) + **1 year of updates** + **optional 50% renewal `$49/yr`** (never locks existing version if unrenewed) + 14-day offline grace on 1 machine (self-service rebind every 7 days). |
 | **Studio Pack (3 Seats)** | **$199 Founding** *(First 200 · regular $249 · $66.3/seat, saves 16.0%)* | **3 independent machine seats**, each with Perpetual Fallback (own forever) + **1 year of updates** + **optional 50% renewal `$119/yr`** + 14-day offline grace + team BYOK onboarding & commercial invoicing. |
 

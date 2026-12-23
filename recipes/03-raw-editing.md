@@ -1,4 +1,4 @@
-# 03 · 实拍自动粗剪与专业 NLE 工程导出
+# 03 · 实拍自动粗剪与强拍卡点混剪成片
 
 [← 返回菜谱目录](./README.md)
 
@@ -28,30 +28,30 @@
 Import ./inbox/[vlog_raw.mp4] as pure real footage (`source_origin: "raw_capture"`, `is_ai_generated: false` so no AI watermark is added), run `paper_edit` to remove silences and verbal stumbles, apply eye-line punch-ins on jump cuts, burn clean subtitles, add subtle BGM, and deliver the master MP4.
 ```
 
-- **公开工具与选项**：`project_manage` · `import_shot_media` · `edit_timeline(transcript / paper_edit / patch / undo)` · `review_and_deliver(deliver_master)`
+- **公开工具与选项**：`project_manage` · `import_shot_media` · `edit_timeline(transcript / paper_edit / patch / preview / undo)` · `review_and_deliver(deliver_master)`
 
 ---
 
-## 5. 自动化批量剪辑：强拍卡点混剪与导出专业工程
+## 5. 自动化批量剪辑：强拍卡点混剪直出成片
 
 - **输入方式**：一句话 + 多段本地素材
 - **先准备**：把多段空镜、探店、活动花絮或录屏视频放进 `./inbox/`
-- **参考成本**：**¥0 云端费 · 0 API Key**（注：导出专业 NLE 工程 `export_nle` 为 Pro / 7 天试用功能；本地直接合片导出 MP4 社区版永久免费）
+- **参考成本**：**¥0 云端费 · 0 API Key**（本地多轨微调、540p 快览与合片导出无水印 MP4 社区版永久免费）
 - **核心能力**：
   - 调用 `hunt_audio` 从公开免版权曲库（CC0 / PDM / CC-BY）检索匹配纯器乐并缓存到本地长期复用；
   - 按鼓点强拍自动吸附切点（`beat_snap`）输出节奏混剪；
-  - 一键导出 **DaVinci Resolve（`.otio`）** 或 **Premiere Pro（`.xmeml`）** 非线性剪辑工程，方便进专业软件继续精调调色与特效。
+  - 支持在多轨剪辑台叠加画中画、Typst 标题卡与点位音效，用 540p 局部快览秒级确认节奏后一键直出无水印成片。
 
 ### 一句话指令（中文）
 
 ```text
-导入 ./inbox/ 里这几段实拍素材，用 hunt_audio 找一首免版权节奏感 BGM 自动按强拍卡点混剪成 30 秒成片，并顺便导出一份 [DaVinci .otio / Premiere .xml] 工程方便我二改。
+导入 ./inbox/ 里这几段实拍素材，用 hunt_audio 找一首免版权节奏感 BGM 自动按强拍卡点混剪成 30 秒成片，先跑一段 540p 快览给我确认节奏再合成最终无水印 MP4。
 ```
 
 ### One-Sentence Prompt (English)
 
 ```text
-Import the raw clips from ./inbox/, use `hunt_audio` to find a royalty-free upbeat instrumental track, assemble a 30-second beat-snapped montage, and also export a [DaVinci Resolve .otio / Premiere Pro .xmeml] project file for further finishing.
+Import the raw clips from ./inbox/, use `hunt_audio` to find a royalty-free upbeat instrumental track, assemble a 30-second beat-snapped montage, render a quick 540p preview to confirm pacing, and deliver the final watermark-free master MP4.
 ```
 
-- **公开工具与选项**：`import_shot_media` · `voice_and_avatar(hunt_audio)` · `edit_timeline(patch / beat_snap / export_nle)` · `review_and_deliver`
+- **公开工具与选项**：`import_shot_media` · `voice_and_avatar(hunt_audio)` · `edit_timeline(patch / preview)` · `review_and_deliver(deliver_master)`

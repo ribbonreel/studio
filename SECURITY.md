@@ -21,7 +21,7 @@ RibbonReel is built around a **local-first, zero-Python** architecture: your dat
 | :--- | :--- | :--- | :--- |
 | Persistent state | Named Docker volume `aivideo_studio_data` | `/data` | Read/write. Stores `studio.db` (SQLite), AES-256-GCM encrypted `secrets.enc`, rendered media, and local audio catalog cache. Preserved across image upgrades. |
 | Asset inbox | `./inbox` | `/data/inbox` | **Read-only (`:ro`)**. Drop raw footage, reference videos, product photos, or audio clips here. Arbitrary host path access is disabled (`allow_local_paths: false`). |
-| Deliverables | `./outputs` | `/data/outputs` | Read/write. Stores exported MP4s, subtitles, DaVinci `.otio` / Premiere `.xmeml` timelines, and `deliverable.zip` bundles. |
+| Deliverables | `./outputs` | `/data/outputs` | Read/write. Stores exported MP4s, subtitles, and `deliverable.zip` bundles. |
 | Listening port | `${STUDIO_BIND_HOST:-127.0.0.1}:${STUDIO_PORT:-8790}` | `8790/tcp` | Local Web Console, REST API, and `/mcp`. |
 | Host alias | `host-gateway` | `host.docker.internal` | Used only when you explicitly configure `HTTP_PROXY` / `HTTPS_PROXY` in `.env`. |
 
@@ -40,7 +40,7 @@ RibbonReel makes **zero** background uploads of your scripts, prompts, raw foota
    - Direct HTTPS calls from your container to the endpoints you configure (e.g. Google Gemini / Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, OpenRouter, or your own OpenAI-compatible gateway).
    - API keys are stored encrypted with **AES-256-GCM** inside `/data/secrets.enc`—never written in plaintext to `.env`, logs, or diagnostic bundles.
    - Paid external calls are reserved in a local idempotent `remote_jobs` ledger before submission; on crash or reconnect, RibbonReel polls existing jobs instead of double-submitting paid requests.
-   - **Zero-cloud-API mode**: Raw-footage rough-cut editing (`whisper-cli` + `paper_edit` + FFmpeg + `.otio` export) works with zero model API calls.
+   - **Zero-cloud-API mode**: Raw-footage rough-cut editing (`whisper-cli` + `paper_edit` + multi-track `EditPlan` + FFmpeg) works with zero model API calls.
 2. **`https://ribbonreel.com`** (minimal license & update surface):
    - Sends only a hashed machine fingerprint, Ed25519 license activation/lease refresh payloads, and signed update manifest checks (`/v1/updates/manifest.json`).
    - Contains **zero** project names, scripts, prompts, media files, or vendor API keys.
@@ -61,8 +61,8 @@ RibbonReel's licensing model is designed so you **never lose access to your work
   - Once your 1-year paid term legitimately completes on server time (`now >= ExpiresAt`), **one final online refresh graduates your license to a permanent offline Perpetual Fallback envelope with `LeaseUntil` omitted (`nil`)**.
   - Because `LeaseUntil` is permanently cleared on that graduated offline key, **no further license server check is ever required**—the licensed RibbonReel version continues running offline forever on that machine, even if `ribbonreel.com` were ever unreachable.
 - **Zero project lock-in across all tiers**:
-  - **Community ($0 forever)**: Includes unlimited completed standalone projects (1 active at a time + **24-hour** reopen undo window), full 5-station pipeline, 0-Key Whisper rough-cut, **basic single-track `.otio` export**, 6 starter templates, 2.5D motion comics, 1080p watermark-free export, all 16 MCP tools, and a 7-day no-card Pro trial.
-  - **30-Day Pass ($19 one-time, no auto-renewal)**: Unlocks full Pro features (including multi-track `.otio` & Premiere `.xmeml`) for 30 days; upgrading stacks remaining days, and when the pass ends RibbonReel downgrades cleanly to Community while keeping all completed projects and watermark-free `deliverable.zip` exports readable forever.
+  - **Community ($0 forever)**: Includes unlimited completed standalone projects (1 active at a time + **24-hour** reopen undo window), full 5-station pipeline, 0-Key Whisper rough-cut, multi-track timeline & 540p fast preview, 6 starter templates, 2.5D motion comics, 1080p watermark-free export, all 16 MCP tools, and a 7-day no-card Pro trial.
+  - **30-Day Pass ($19 one-time, no auto-renewal)**: Unlocks full Pro features (unlimited parallel projects, reopen anytime, and all 5 commercial accelerators) for 30 days; upgrading stacks remaining days, and when the pass ends RibbonReel downgrades cleanly to Community while keeping all completed projects and watermark-free `deliverable.zip` exports readable forever.
   - **Pro License ($79 Founding / First 200 · regular $99)** & **Studio Pack 3 Seats ($199 Founding / First 200 · regular $249 · $66.3/seat, saves 16.0%)**: Own current version forever via Perpetual Fallback offline graduation + 1 year of updates + 14-day offline grace, with optional 50% renewal (**$49/yr** Pro · **$119/yr** Studio) and zero lock-in if unrenewed.
 
 ---
