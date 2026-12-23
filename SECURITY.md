@@ -14,7 +14,7 @@ RibbonReel is built around a **local-first, zero-Python** architecture: your dat
 ### Default Localhost-Only Binding & Mandatory Auth
 - `kit/docker-compose.yml` binds strictly to **`127.0.0.1:8790`** by default (`STUDIO_BIND_HOST=${STUDIO_BIND_HOST:-127.0.0.1}`).
 - LAN / mobile QR preview is **opt-in**: only reachable on your local network if you explicitly set `STUDIO_BIND_HOST=0.0.0.0` in `.env` and restart the container.
-- All Web Console, REST API, and Streamable HTTP MCP (`/mcp`) requests require a locally generated 48-hex `STUDIO_API_TOKEN` (Bearer token header or same-origin session cookie).
+- Streamable HTTP MCP (`/mcp`), `/metrics`, and all LAN/remote Web Console requests strictly enforce a locally generated 48-hex `STUDIO_API_TOKEN` (Bearer token header or same-origin session cookie); local loopback (`127.0.0.1` / `localhost` / `[::1]`) Web Console access is passwordless by default via `STUDIO_ALLOW_LOOPBACK_WEB_NO_TOKEN=true` (with same-origin CSRF & DNS-rebinding guards, and can be set or hot-toggled to `false` at any time).
 
 ### Minimal Host Mounts
 | Mount / Endpoint | Host Side | Container Side | Permission & Purpose |
@@ -76,7 +76,7 @@ Verify four invariants:
 1. `image` defaults to `ghcr.io/ribbonreel/studio:latest` with no `privileged: true`, no `docker.sock` mount, and no `network_mode: host`.
 2. `ports` binds `${STUDIO_BIND_HOST:-127.0.0.1}:${STUDIO_PORT:-8790}:8790` (localhost-only by default).
 3. `volumes` mounts only `aivideo_data:/data`, `./inbox:/data/inbox:ro`, and `./outputs:/data/outputs`.
-4. `environment` passes only `TZ`, `AIVIDEO_SECURITY__API_TOKEN`, `AIVIDEO_SECURITY__DEFAULT_CURRENCY`, optional LAN/concurrency/proxy variables, and `DO_NOT_TRACK`.
+4. `environment` passes only `TZ`, `AIVIDEO_SECURITY__API_TOKEN`, `AIVIDEO_SECURITY__ALLOW_LOOPBACK_WEB_NO_TOKEN`, `AIVIDEO_SECURITY__DEFAULT_CURRENCY`, optional LAN/concurrency/proxy variables, and `DO_NOT_TRACK`.
 
 ### 4.2 Audit `kit/install.sh` & `kit/install.ps1`
 1. **Verify ZIP checksum**: Download the kit archive and compare its SHA-256 against the digest published in [`https://ribbonreel.com/llms.txt`](https://ribbonreel.com/llms.txt):
@@ -84,7 +84,7 @@ Verify four invariants:
    curl -fsSL https://ribbonreel.com/download/aivideo-studio-kit.zip -o aivideo-studio-kit.zip
    shasum -a 256 aivideo-studio-kit.zip
    ```
-2. **Verify local write scope**: The installer creates only `inbox/`, `outputs/`, and `.env` in the install folder, and registers `ai-video` MCP + `SKILL.md` strictly for AI clients already installed on your machine (Claude Code, Codex, Cursor, Windsurf, Antigravity, Gemini CLI, Cline, Trae). It never scans or exfiltrates existing credentials.
+2. **Verify local write scope**: The installer creates only `inbox/`, `outputs/`, `.env`, and a workspace `.mcp.json` (`0600` user-only permissions, plus port-synced `t3.json` / `.claude/launch.json` / `.vscode/tasks.json` right-side browser launch configs) in the install folder, and registers `ai-video` MCP + `SKILL.md` strictly for AI clients already installed on your machine (T3 Code, Orca, Claude Code, Codex, Cursor, Windsurf, Antigravity, Gemini CLI, Cline, Trae). It never scans or exfiltrates existing credentials.
 3. **Inspect before executing**:
    ```bash
    curl -fsSL https://ribbonreel.com/install.sh -o install.sh

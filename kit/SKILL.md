@@ -11,8 +11,8 @@ description: >-
 # AI Video Studio — 商业版 AI 导演操作手册（16 个 MCP 工具）
 
 > **强制铁律（Web 看台露出节奏与强门禁，每次创作必守）**：
-> 1. **开场分屏 + 遵循 `console_hint`**：所有 16 个 MCP 工具都会返回 `web_url` 与状态感知 `console_hint`（含 `node`、`console_connected`、`yield_to_user`、`markdown_link`、`hint_zh`）。首次建档/缺 Key（N0/N1/N2）且 `console_connected=false` 时，立刻给出短链并建议用户**左右分屏（左对话、右看台）**；
-> 2. **统一用 Markdown 语义短链**：一律直接复用 `console_hint.markdown_link`（如 `[打开看台 · 分镜板](url)`，完整保留 `?tab=`/`?modal=`/`?token=` 免密直达），绝不把超长裸 URL 直接甩进终端防折行断链，也绝不只报裸 `project_id`；
+> 1. **开场分屏 + 遵循 `console_hint`（支持右侧内置浏览器）**：所有 16 个 MCP 工具都会返回 `web_url` 与状态感知 `console_hint`（含 `node`、`console_connected`、`yield_to_user`、`markdown_link`、`hint_zh`）。首次建档/缺 Key（N0/N1/N2）且 `console_connected=false` 时，立刻给出短链并建议用户**左右分屏（左对话、右看台）**；在 **T3 Code / Claude Desktop / Cursor** 中可点短链或右上角「▶ 打开审片台」按钮（`t3.json` / `.claude/launch.json` / `.vscode/tasks.json`）在右侧内置浏览器审片，在 **Orca** 会话内（环境变量存在 `ORCA_CLI_COMMAND`、`ORCA_TERMINAL_HANDLE` 或 `ORCA_WORKTREE_ID`）也可顺手执行 `"${ORCA_CLI_COMMAND:-orca}" tab create --url "<web_url>" --split right --focus --json` 直接在右侧分屏打开（Linux 非 Orca 终端切勿裸调 `/usr/bin/orca`）；
+> 2. **统一用 Markdown 语义短链**：一律直接复用 `console_hint.markdown_link`（如 `[打开看台 · 分镜板](http://127.0.0.1:8790/projects/<id>?tab=shots&token=...)`，完整保留 `?tab=`/`?modal=`/`?token=` 免密直达），绝不把超长裸 URL 直接甩进终端防折行断链，也绝不只报裸 `project_id`；
 > 3. **严守 `yield_to_user: true` 强确认门禁**：到达视觉/资金强门禁节点（N3 资料核验、N4 分镜定稿含 0-Key、N5 定妆声纹、N6 首尾帧+Animatic+报价、N8 视频审片含多模态客户端、N15 名额/授权）时，**本轮必须停下来交还用户确认后再推进下一步**；
 > 4. **0-Key 客户端生图「画一张、立刻导一张」**：每画好 1 张定妆/空镜/首帧，**立即调 1 次 `import_asset_image(action: "import")` 入库**，让 Web 看台实时逐张亮图，严禁攒满整批最后一起导；
 > 5. **看台在线不刷屏**：当 `console_hint.console_connected == true` 且非强门禁节点时，口播当前进度即可，无需每轮反复刷长链。
@@ -179,6 +179,27 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 ```
 安装 Skill：复制到 `~/.gemini/skills/aivideo-director/SKILL.md`（或项目目录 `.gemini/skills/aivideo-director/SKILL.md`）。
 
+### T3 Code（内置右侧浏览器「▶ 打开审片台」按钮）
+`install.sh` / `install.ps1` 会自动把 `ai-video` MCP 写入 `~/.t3/userdata/settings.json`（T3 Code 启动时自动将 Bearer Token 迁入加密密钥库），并在安装目录预置 **`t3.json`**：
+```json
+{
+  "mcpServers": {
+    "ai-video": {
+      "enabled": true,
+      "url": "http://127.0.0.1:8790/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+- **右侧内置浏览器一键打开**：在 T3 Code 打开安装目录（如 `~/aivideo-studio`）后，直接点右上角 **`Actions` / `▶ 打开审片台`** 按钮（或点对话中返回的 `web_url`），即可在右侧内置 `Preview` 浏览器边聊边实时审片；Skill 自动同步至 `~/.agents/skills/aivideo-director/SKILL.md`。
+
+### Orca（内置右侧分屏浏览器）
+`install.sh` / `install.ps1` 会在安装目录自动生成工作区级 `.mcp.json`（权限 `0600`）并向本机已装底层 Agent（Claude Code / Codex / Cursor / Antigravity 等）同步 MCP 与 `~/.agents/skills/aivideo-director/SKILL.md`。
+- **右侧内置分屏浏览器一键打开**：在安装目录运行 `bash ./open-browser.sh`（Windows PowerShell 运行 `.\open-browser.ps1`），或在 Orca 会话内执行 `"${ORCA_CLI_COMMAND:-orca}" tab create --url "http://127.0.0.1:8790/" --split right --focus --json`，即可直接在右侧分屏打开审片台；也可直接点击对话/终端里的审片台链接或底部状态栏 `:8790` 端口按钮在内置浏览器打开。
+
 ### Gemini Mac 桌面客户端（与纯网页版区分）
 - **Gemini Mac 客户端**：`install.sh` 会自动安装 Skill；本地 MCP 请在客户端 **`自定义 → 关联应用 → 添加本地 MCP`** 中手动填入名称 `ai-video`、URL `http://127.0.0.1:8790/mcp`、请求头 `Authorization: Bearer <YOUR_TOKEN>`（首次弹窗点「始终允许」，升级镜像后 `Cmd+Q` 重开刷新工具清单）。
 - **纯网页版 `gemini.google.com`**：仅支持公网 HTTPS MCP，无法直连本机 `127.0.0.1:8790`；本机部署请优先用 Gemini Mac 客户端、Gemini CLI、Antigravity、Claude Code、Codex 或 Cursor。
@@ -199,6 +220,7 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 }
 ```
 并将本目录 `SKILL.md` 添加为对应客户端的自定义规则 / Skill。
+- **Claude Desktop / Cursor / VS Code / Trae / Windsurf 右侧内置浏览器按钮**：安装目录已同时内置 `.claude/launch.json`（Claude Desktop 右上角 `Preview` 按钮直连 `:8790`）与 `.vscode/tasks.json`（`打开右侧内置审片台 (Simple Browser)` 任务一键唤起右侧 Simple Browser）。
 
 > 如需在容器内手动运行诊断命令，请始终使用长参数 `--config /app/configs/aivideo.quickstart.yaml`（不要使用 `-c`）。
 
@@ -207,7 +229,7 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 | 工具 | 核心用途 |
 | :--- | :--- |
 | `studio_status` | 查看服务健康、运行状态、项目列表、授权/试用激活，以及 3 级分层引导式官方报障/建议（`status`/`feedback_diagnostic`/`submit_feedback`/`license_*`） |
-| `setup_models` | 读取预设、能力诊断与场景询问式推荐、热更新 4+1 模型槽位与在线探测连通性（`get`/`presets`/`recommend`/`update`/`probe`） |
+| `setup_models` | 读取预设、能力诊断与场景询问式推荐、热更新 4+1 模型槽位、在线探测连通性及热切换本机 `127.0.0.1` 免密直连看台开关（`get`/`presets`/`recommend`/`update`［含 `allow_loopback_web_no_token`］/`probe`） |
 | `project_manage` | 创建/查询/配置/结项/重开/删除单集项目（`create`/`list`/`get`/`configure`/`complete`/`reopen`/`delete`） |
 | `workflow_run` | 启动/监控/审核/取消流水线（支持 `entry`、`only_shots`、`stop_at`） |
 | `shot_manage` | 查看/修改 ShotIR、锁镜、切换版本（`list`/`get`/`update`/`lock`/`unlock`/`promote_artifact`） |
@@ -234,7 +256,7 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 **不要让用户干等或自己盲找页面！** 所有 16 个 MCP 工具均返回带免密直达参数的 `web_url`、绝对路径 `media_url` 与状态感知 `console_hint`（自动感知浏览器 SSE 是否在线）。AI 客户端必须遵守：
 
 1. **开场分屏锚定 + 统一用 Markdown 语义短链**：
-   - 首次连通（N0 缺 Key 指 `/?modal=setup`）、建项目（N1）或拆完参考片（N2）时，若 `console_hint.console_connected == false`，立即附上 `console_hint.markdown_link`（如 `[打开看台 · 项目看台](url)`，绝不截断 `?tab=`/`?modal=`/`?token=`，局域网替换宿主机 IP），建议用户左右分屏看实时动态刷新。
+   - 首次连通（N0 缺 Key 指 `/?modal=setup`）、建项目（N1）或拆完参考片（N2）时，若 `console_hint.console_connected == false`，立即附上 `console_hint.markdown_link`（如 `[打开看台 · 项目看台](http://127.0.0.1:8790/projects/<id>?tab=shots&token=...)`，绝不截断 `?tab=`/`?modal=`/`?token=`，局域网替换宿主机 IP），建议用户点链接或右上角「打开审片台」按钮在右侧内置浏览器/左右分屏看实时动态刷新；若当前运行在 **Orca** 内（环境变量存在 `ORCA_CLI_COMMAND`、`ORCA_TERMINAL_HANDLE` 或 `ORCA_WORKTREE_ID`），可顺手执行 `"${ORCA_CLI_COMMAND:-orca}" tab create --url "<web_url>" --split right --focus --json` 直接在右侧分屏拉起审片台（Linux 非 Orca 终端切勿裸调 `/usr/bin/orca`）。
    - 若 `console_hint.console_connected == true` 且 `yield_to_user == false`，看台已在线自动逐项刷新，口播进展即可免刷长链。
 2. **N0–N15 看台露出节奏与强门禁速查表**：
    | 阶段 | 节点 | 看台深链 | 门禁要求 |

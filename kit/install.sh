@@ -13,19 +13,22 @@ export PATH="${PATH}:/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/C
 
 REQ_LANG="${STUDIO_LANG:-${AIVIDEO_LANG:-}}"
 ENABLE_LAN=0
+NO_OPEN="${STUDIO_NO_OPEN:-0}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --lang) REQ_LANG="${2:-}"; shift 2 ;;
     --lang=*) REQ_LANG="${1#--lang=}"; shift ;;
     --lan) ENABLE_LAN=1; shift ;;
+    --no-open) NO_OPEN=1; shift ;;
     -h|--help)
-      echo "Usage: bash install.sh [--lang en|zh] [--lan]"
+      echo "Usage: bash install.sh [--lang en|zh] [--lan] [--no-open]"
       echo "  --lang en|zh   Force English (GHCR + USD) or Chinese (CNB mirror + Asia/Shanghai)"
       echo "  --lan          Set STUDIO_BIND_HOST=0.0.0.0 for LAN / mobile QR preview (default: 127.0.0.1)"
+      echo "  --no-open      Do not auto-open browser after startup"
       exit 0
       ;;
-    *) echo "[FAIL] Unknown option: $1 (supported: --lang en|zh, --lan, --help)" >&2; exit 2 ;;
+    *) echo "[FAIL] Unknown option: $1 (supported: --lang en|zh, --lan, --no-open, --help)" >&2; exit 2 ;;
   esac
 done
 
@@ -60,12 +63,6 @@ fi
 
 TARGET_DIR="${AIVIDEO_HOME:-$HOME/aivideo-studio}"
 PLACEHOLDER="replace-with-random-48-hex-token"
-NO_OPEN="${STUDIO_NO_OPEN:-0}"
-for arg in "$@"; do
-  case "${arg}" in
-    --no-open) NO_OPEN=1 ;;
-  esac
-done
 
 msg() { if [ "${LANG_MODE}" = "zh" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 log() { printf '== %s\n' "$*"; }
@@ -74,14 +71,36 @@ die() { printf '[FAIL] %s\n' "$*" >&2; exit 1; }
 set_env_var() {
   local key="$1" val="$2"
   if grep -qE "^${key}=" .env; then
-    sed -i.bak "s|^${key}=.*|${key}=${val}|" .env && rm -f .env.bak
+    KEY="${key}" VAL="${val}" awk '
+      BEGIN { k = ENVIRON["KEY"]; v = ENVIRON["VAL"]; p = k "=" }
+      index($0, p) == 1 { print p v; next }
+      { print }
+    ' .env > .env.tmp && mv .env.tmp .env
   else
     printf '\n%s=%s\n' "${key}" "${val}" >> .env
   fi
 }
 
+urlencode_val() (
+  LC_ALL=C
+  s="$1"
+  out=""
+  idx=0
+  while [ "${idx}" -lt "${#s}" ]; do
+    c="${s:idx:1}"
+    case "${c}" in
+      [A-Za-z0-9._~-]) out="${out}${c}" ;;
+      *) printf -v hex '%%%02X' "'${c}"; out="${out}${hex}" ;;
+    esac
+    idx=$((idx + 1))
+  done
+  printf '%s' "${out}"
+)
+
 get_env_var() {
-  grep -E "^${1}=" .env | head -n1 | cut -d= -f2- | tr -d '\r' || true
+  [ -f .env ] || return 0
+  grep -E "^${1}=" .env 2>/dev/null | head -n1 | cut -d= -f2- \
+    | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true
 }
 
 # ---------- 0. Locate or download kit ----------
@@ -166,6 +185,9 @@ else
 fi
 PORT="$(get_env_var STUDIO_PORT)"
 PORT="${PORT:-8790}"
+if ! [[ "${PORT}" =~ ^[0-9]+$ ]] || [ "${PORT}" -lt 1 ] || [ "${PORT}" -gt 65535 ]; then
+  PORT="8790"
+fi
 BIND_HOST="$(get_env_var STUDIO_BIND_HOST)"
 BIND_HOST="${BIND_HOST:-127.0.0.1}"
 
@@ -192,33 +214,174 @@ done
   "容器 60 秒内未就绪，请运行 docker compose logs --tail=50 查看")"
 bash doctor.sh --lang "${LANG_MODE}" || true
 
-# ---------- 4. Register MCP + install SKILL.md (only for clients already present) ----------
-log "$(msg "[4] Wiring local AI clients (MCP + SKILL.md)" "[4] 接入本机 AI 客户端")"
+# ---------- 4. Register MCP + install SKILL.md + right-side built-in browser configs (only for clients already present) ----------
+log "$(msg "[4] Wiring local AI clients & built-in right-side browser buttons" "[4] 接入本机 AI 客户端与右侧内置浏览器按钮")"
 MCP_URL="http://127.0.0.1:${PORT}/mcp"
+chmod +x ./open-browser.sh 2>/dev/null || true
 if command -v python3 >/dev/null 2>&1; then
-STUDIO_TOKEN="${TOKEN}" MCP_URL="${MCP_URL}" KIT_DIR="${TARGET_DIR}" python3 - <<'PY'
-import json, os, shutil
+STUDIO_TOKEN="${TOKEN}" STUDIO_PORT="${PORT}" MCP_URL="${MCP_URL}" KIT_DIR="${TARGET_DIR}" LANG_MODE="${LANG_MODE}" python3 - <<'PY'
+import json, os, shutil, sys, tempfile
 
-token, url, kit = os.environ["STUDIO_TOKEN"], os.environ["MCP_URL"], os.environ["KIT_DIR"]
+token = os.environ["STUDIO_TOKEN"]
+raw_port = (os.environ.get("STUDIO_PORT") or "8790").strip().strip("\"'")
+port = int(raw_port) if raw_port.isdigit() and 1 <= int(raw_port) <= 65535 else 8790
+url = os.environ["MCP_URL"]
+kit = os.environ["KIT_DIR"]
+lang_mode = (os.environ.get("LANG_MODE") or "zh").strip().lower()
 home = os.path.expanduser("~")
+xdg_cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+studio_http = f"http://127.0.0.1:{port}"
 
-def upsert(path, url_key, extra=None):
+def write_json_atomic(path, payload, mode=None, dir_mode=None):
+    parent = os.path.dirname(path)
+    os.makedirs(parent, exist_ok=True)
+    if dir_mode is not None:
+        try:
+            os.chmod(parent, dir_mode)
+        except OSError:
+            pass
+    prev_mode = None
+    if mode is None and os.path.isfile(path):
+        try:
+            prev_mode = os.stat(path).st_mode & 0o777
+        except OSError:
+            prev_mode = None
+    fd, tmp_path = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        target_mode = mode if mode is not None else (prev_mode if prev_mode is not None else 0o644)
+        try:
+            os.chmod(tmp_path, target_mode)
+        except OSError:
+            pass
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+def upsert(path, url_key, extra=None, mode=None, dir_mode=None):
     data = {}
     if os.path.isfile(path):
         try:
             with open(path, encoding="utf-8") as f:
-                data = json.load(f)
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                data = loaded
+            else:
+                shutil.copy2(path, path + ".bak")
         except Exception:
             shutil.copy2(path, path + ".bak")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
     entry = {url_key: url, "headers": {"Authorization": "Bearer " + token}}
     if extra:
         entry.update(extra)
-    data.setdefault("mcpServers", {})["ai-video"] = entry
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    if not isinstance(data.get("mcpServers"), dict):
+        data["mcpServers"] = {}
+    data["mcpServers"]["ai-video"] = entry
+    write_json_atomic(path, data, mode=mode, dir_mode=dir_mode)
     print("[OK] MCP ->", path)
+
+def sync_preview_configs():
+    t3_names = (
+        {"打开审片台": "Open Web Console", "查看容器状态与审片台": "Container Status & Web Console"}
+        if lang_mode == "en"
+        else {"Open Web Console": "打开审片台", "Container Status & Web Console": "查看容器状态与审片台"}
+    )
+    t3_cfg = os.path.join(kit, "t3.json")
+    if os.path.isfile(t3_cfg):
+        try:
+            with open(t3_cfg, encoding="utf-8") as f:
+                cfg = json.load(f)
+            for s in cfg.get("scripts", []):
+                if isinstance(s, dict):
+                    if "previewUrl" in s:
+                        s["previewUrl"] = studio_http
+                    if s.get("name") in t3_names:
+                        s["name"] = t3_names[s["name"]]
+            write_json_atomic(t3_cfg, cfg)
+        except Exception:
+            pass
+
+    claude_names = (
+        {"AI Video Studio 审片台": "RibbonReel Web Console"}
+        if lang_mode == "en"
+        else {"RibbonReel Web Console": "AI Video Studio 审片台"}
+    )
+    claude_launch = os.path.join(kit, ".claude", "launch.json")
+    if os.path.isfile(claude_launch):
+        try:
+            with open(claude_launch, encoding="utf-8") as f:
+                cfg = json.load(f)
+            for c in cfg.get("configurations", []):
+                if isinstance(c, dict):
+                    if "url" in c:
+                        c["url"] = studio_http
+                    if "port" in c:
+                        c["port"] = port
+                    if c.get("name") in claude_names:
+                        c["name"] = claude_names[c["name"]]
+            write_json_atomic(claude_launch, cfg)
+        except Exception:
+            pass
+
+    task_labels = (
+        {"打开右侧内置审片台 (Simple Browser)": "Open Right-Side Web Console (Simple Browser)"}
+        if lang_mode == "en"
+        else {"Open Right-Side Web Console (Simple Browser)": "打开右侧内置审片台 (Simple Browser)"}
+    )
+    vscode_tasks = os.path.join(kit, ".vscode", "tasks.json")
+    if os.path.isfile(vscode_tasks):
+        try:
+            with open(vscode_tasks, encoding="utf-8") as f:
+                cfg = json.load(f)
+            for t in cfg.get("tasks", []):
+                if isinstance(t, dict) and t.get("label") in task_labels:
+                    t["label"] = task_labels[t["label"]]
+            for inp in cfg.get("inputs", []):
+                if isinstance(inp, dict) and inp.get("command") == "simpleBrowser.show":
+                    inp["args"] = studio_http
+            write_json_atomic(vscode_tasks, cfg)
+        except Exception:
+            pass
+
+sync_preview_configs()
+
+# Workspace-level .mcp.json (auto-detected by Orca / Claude Code / Cursor / OpenCode; 0600 user-only)
+upsert(os.path.join(kit, ".mcp.json"), "url", {"type": "http"}, mode=0o600)
+
+t3_home = os.environ.get("T3CODE_HOME") or os.path.join(home, ".t3")
+t3_detected = (
+    os.path.isdir(t3_home)
+    or bool(os.environ.get("T3CODE_HOME"))
+    or os.path.isdir("/Applications/T3 Code.app")
+    or os.path.isdir("/Applications/T3 Code (Beta).app")
+    or os.path.isdir(os.path.join(home, "Library", "Application Support", "t3code-v2"))
+    or os.path.isdir(os.path.join(xdg_cfg, "t3code-v2"))
+    or bool(shutil.which("t3"))
+)
+if t3_detected:
+    upsert(os.path.join(t3_home, "userdata", "settings.json"), "url", {"enabled": True}, mode=0o600, dir_mode=0o700)  # T3 Code
+
+orca_env = any(
+    os.environ.get(k)
+    for k in ("ORCA_CLI_COMMAND", "ORCA_TERMINAL_HANDLE", "ORCA_WORKTREE_ID", "ORCA_WORKSPACE_ID", "ORCA_TAB_ID", "ORCA_CLI_BIN_DIR", "ORCA_SESSION_ID")
+)
+orca_detected = (
+    os.path.isdir(os.path.join(home, ".orca"))
+    or os.path.isdir(os.path.join(home, "Library", "Application Support", "orca"))
+    or os.path.isdir(os.path.join(home, "Library", "Application Support", "Orca"))
+    or os.path.isdir(os.path.join(xdg_cfg, "orca"))
+    or os.path.isdir("/Applications/Orca.app")
+    or bool(shutil.which("orca-ide"))
+    or (sys.platform == "darwin" and bool(shutil.which("orca")))
+    or orca_env
+)
 
 if os.path.isdir(os.path.join(home, ".gemini")):
     upsert(os.path.join(home, ".gemini", "config", "mcp_config.json"), "url")             # Antigravity
@@ -240,10 +403,13 @@ skills = {"aivideo-director": "SKILL.md",
           "aivideo-browser-bridge": os.path.join("skills", "aivideo-browser-bridge", "SKILL.md")}
 roots = [os.path.join(home, d, "skills") for d in
          (".gemini", os.path.join(".gemini", "config"), ".qwen", ".codebuddy", ".workbuddy",
-          ".claude", ".codex", ".cursor", ".trae", ".agents")
+          ".claude", ".codex", ".cursor", ".trae", ".trae-cn", ".grok", ".kiro", ".factory", ".agents")
          if os.path.isdir(os.path.join(home, d.split(os.sep)[0]))]
 if os.path.isdir(os.path.join(home, ".codeium", "windsurf")):
     roots.append(os.path.join(home, ".codeium", "windsurf", "skills"))
+agents_skills = os.path.join(home, ".agents", "skills")
+if (t3_detected or orca_detected) and agents_skills not in roots:
+    roots.append(agents_skills)
 for root in roots:
     for name, rel in skills.items():
         src = os.path.join(kit, rel)
@@ -281,6 +447,29 @@ if command -v qwen >/dev/null 2>&1; then
 fi
 
 # ---------- 5. Done ----------
+ORCA_SESSION_ACTIVE="${ORCA_CLI_COMMAND:-}${ORCA_TERMINAL_HANDLE:-}${ORCA_WORKTREE_ID:-}${ORCA_WORKSPACE_ID:-}${ORCA_TAB_ID:-}${ORCA_CLI_BIN_DIR:-}${ORCA_SESSION_ID:-}"
+OPENED_IN_ORCA=0
+case "${NO_OPEN}" in
+  1|true|TRUE|yes|YES) ;;
+  *)
+    if [ -f ./open-browser.sh ] && [ -n "${ORCA_SESSION_ACTIVE}" ]; then
+      if OUT_ORCA="$(bash ./open-browser.sh --orca-only --lang "${LANG_MODE}" 2>/dev/null)" && [ -n "${OUT_ORCA}" ]; then
+        echo "${OUT_ORCA}"
+        OPENED_IN_ORCA=1
+      fi
+    fi
+    ;;
+esac
+if [ -d "${T3CODE_HOME:-${HOME}/.t3}" ] || [ -d "/Applications/T3 Code.app" ] || [ -d "/Applications/T3 Code (Beta).app" ] || [ -d "${HOME}/Library/Application Support/t3code-v2" ] || [ -d "${XDG_CONFIG_HOME:-${HOME}/.config}/t3code-v2" ] || command -v t3 >/dev/null 2>&1; then
+  echo "[$(msg "Tip" "提示")] $(msg \
+    "Detected T3 Code: open this folder (${TARGET_DIR}) and click the top-right '▶ Open Web Console' button (t3.json) to open the built-in right-side Preview browser." \
+    "检测到 T3 Code：打开本目录 (${TARGET_DIR}) 后点击右上角「▶ 打开审片台」按钮（t3.json），即可在右侧内置浏览器边聊边审片。")"
+fi
+if [ -d "${HOME}/.orca" ] || [ -d "${HOME}/Library/Application Support/orca" ] || [ -d "${HOME}/Library/Application Support/Orca" ] || [ -d "${XDG_CONFIG_HOME:-${HOME}/.config}/orca" ] || [ -d "/Applications/Orca.app" ] || [ -n "${ORCA_SESSION_ACTIVE}" ] || command -v orca-ide >/dev/null 2>&1; then
+  echo "[$(msg "Tip" "提示")] $(msg \
+    "Detected Orca: run 'bash ./open-browser.sh' (or click the Web Console link in chat/terminal) to open the built-in right-side split browser." \
+    "检测到 Orca：运行 bash ./open-browser.sh（或点聊天/终端中的审片台链接），即可在右侧内置分屏浏览器实时审片。")"
+fi
 if [ -d "${HOME}/Library/Application Support/com.google.GeminiMacOS" ]; then
   echo
   echo "[$(msg "Tip" "提示")] $(msg \
@@ -297,33 +486,39 @@ if [ -d "${HOME}/Library/Application Support/CherryStudio" ] || [ -d "${HOME}/Li
     "检测到 Cherry Studio（请在 设置 -> MCP 服务器 -> 添加 -> 从 JSON 导入 中填入）：")"
   echo "  {\"mcpServers\":{\"ai-video\":{\"url\":\"${MCP_URL}\",\"headers\":{\"Authorization\":\"Bearer ${TOKEN}\"}}}}"
 fi
-WEB_URL="http://127.0.0.1:${PORT}/?token=${TOKEN}"
+ENC_TOKEN="$(urlencode_val "${TOKEN}")"
+WEB_URL="http://127.0.0.1:${PORT}/?token=${ENC_TOKEN}"
 echo
 echo "=========================================================="
 echo "$(msg "RibbonReel is ready (open a new AI chat session to load MCP)" "AI Video Studio 已就绪（MCP 配置在新开的 AI 会话里生效）")"
 echo "$(msg "Web Console" "Web 审片台"): ${WEB_URL}"
 if [ "${BIND_HOST}" = "0.0.0.0" ] && [ -n "${LAN_IP}" ]; then
-  echo "$(msg "LAN Preview" "局域网访问"): http://${LAN_IP}:${PORT}/?token=${TOKEN}"
+  echo "$(msg "LAN Preview" "局域网访问"): http://${LAN_IP}:${PORT}/?token=${ENC_TOKEN}"
 else
   echo "$(msg "Bind host  : ${BIND_HOST} (localhost-only; set STUDIO_BIND_HOST=0.0.0.0 in .env for LAN/mobile QR preview)" "监听地址  : ${BIND_HOST}（默认仅本机；如需局域网/手机扫码审片请在 .env 设 STUDIO_BIND_HOST=0.0.0.0）")"
 fi
 echo "=========================================================="
 
 open_console_if_desktop() {
+  [ "${OPENED_IN_ORCA}" -eq 1 ] && return 0
   case "${NO_OPEN}" in
     1|true|TRUE|yes|YES) return 0 ;;
   esac
-  # 仅在本机交互桌面环境尝试自动打开，SSH / CI / 无桌面环境静默跳过。
+  # Only attempt auto-open in an interactive local desktop session; skip silently over SSH / CI / headless.
   if [ -n "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}${CI:-}${GITHUB_ACTIONS:-}${BUILDKITE:-}${GITLAB_CI:-}" ]; then
     return 0
   fi
+  local open_note
+  open_note="$(msg \
+    "Attempted to open Web Console in your default browser (pass --no-open or set STUDIO_NO_OPEN=1 to disable)." \
+    "已尝试自动在默认浏览器打开 Web 审片台（传 --no-open 或设 STUDIO_NO_OPEN=1 可关闭）。")"
   if [ "$(uname -s)" = "Darwin" ]; then
     if command -v open >/dev/null 2>&1; then
-      open "${WEB_URL}" >/dev/null 2>&1 && echo "已尝试自动在默认浏览器打开 Web 审片台（传 --no-open 或设 STUDIO_NO_OPEN=1 可关闭）。" || true
+      open "${WEB_URL}" >/dev/null 2>&1 && echo "${open_note}" || true
     fi
   elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
     (nohup xdg-open "${WEB_URL}" >/dev/null 2>&1 </dev/null &) 2>/dev/null || true
-    echo "已尝试自动在默认浏览器打开 Web 审片台（传 --no-open 或设 STUDIO_NO_OPEN=1 可关闭）。"
+    echo "${open_note}"
   fi
 }
 open_console_if_desktop

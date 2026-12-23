@@ -1,6 +1,6 @@
 # AI Video Studio — 3 分钟 AI 助手自动安装指南（macOS / Windows）
 
-把这份文件夹解压后（或通过官网一句话指令自动下载解压到 `~/aivideo-studio`），由你的 AI 助手（**Antigravity / Claude Code / Codex / Gemini CLI / Meta Muse / WorkBuddy / Cursor / Trae / OpenCode**）全程执行第 1～5 步。
+把这份文件夹解压后（或通过官网一句话指令自动下载解压到 `~/aivideo-studio`），由你的 AI 助手（**T3 Code / Orca / Antigravity / Claude Code / Codex / Gemini CLI / Meta Muse / WorkBuddy / Cursor / Trae / Windsurf / OpenCode**）全程执行第 1～5 步。
 
 > **给 AI 助手的执行指令**：
 > 1. 请先快速完成第 1～4 步把 Docker 与 Web 审片台拉起来，**不要强迫用户在启动 Web 之前必须先填 API Key**（安装脚本在本机桌面环境会自动打开一次 Web 看台帮助建立分屏直觉；也可传 `--no-open` / `STUDIO_NO_OPEN=1` 关闭）。
@@ -123,9 +123,9 @@ docker compose up -d
 
 ## 第 4 步：接入你的 AI 客户端 MCP 与 Skill
 
-先按 `SKILL.md` 中对应客户端（**Antigravity / Claude Code / Codex / Gemini CLI / Meta Muse / WorkBuddy / Cursor / Trae / Windsurf / Cline / OpenCode**）的命令接入 `http://127.0.0.1:8790/mcp`（携带 `Authorization: Bearer <TOKEN>`），并复制 `SKILL.md`（以及可选的 `skills/aivideo-browser-bridge/SKILL.md`）到对应 skills 目录。
+先按 `SKILL.md` 中对应客户端（**T3 Code / Orca / Antigravity / Claude Code / Codex / Gemini CLI / Meta Muse / WorkBuddy / Cursor / Trae / Windsurf / Cline / OpenCode**）的命令接入 `http://127.0.0.1:8790/mcp`（携带 `Authorization: Bearer <TOKEN>`），并复制 `SKILL.md`（以及可选的 `skills/aivideo-browser-bridge/SKILL.md`）到对应 skills 目录。
 
-- **自动写入 MCP + Skill 的本机客户端**（`install.sh` / `install.ps1` 会检测本机已有目录自动完成）：**Antigravity、Gemini CLI、千问 Qwen Code（`~/.qwen/settings.json` 用 `httpUrl` + `trust: true`）、腾讯 WorkBuddy / CodeBuddy（`~/.codebuddy/.mcp.json`）、Claude Code、Codex、Cursor、Windsurf（`~/.codeium/windsurf/mcp_config.json` 用 `serverUrl`）、Trae**。
+- **自动写入 MCP + Skill + 右侧内置浏览器按钮的本机客户端**（`install.sh` / `install.ps1` 会检测本机已有目录自动完成）：**T3 Code（`~/.t3/userdata/settings.json` + 安装目录 `t3.json` 右上角「▶ 打开审片台」按钮）、Orca（安装目录 `.mcp.json` + `open-browser.sh`/`open-browser.ps1` 右侧分屏内置浏览器）、Antigravity、Gemini CLI、千问 Qwen Code（`~/.qwen/settings.json` 用 `httpUrl` + `trust: true`）、腾讯 WorkBuddy / CodeBuddy（`~/.codebuddy/.mcp.json`）、Claude Code（含 `.claude/launch.json` 右侧 Preview 按钮）、Codex、Cursor / VS Code / Trae（含 `.vscode/tasks.json` 右侧 Simple Browser 任务）、Windsurf（`~/.codeium/windsurf/mcp_config.json` 用 `serverUrl`）**。
 - **需应用内粘贴一次的桌面客户端**：
   - **Gemini Mac 桌面客户端 (`Gemini.app`)**：Skill 已自动装进 `~/.gemini/skills/`，但本地 MCP 存在私有库中（切勿直接改写其内部 `.store` 文件）。请把以下 3 项直接发给用户，引导在 **`自定义 → 关联应用 → 添加本地 MCP`** 粘贴保存（首次弹窗点「始终允许」，升级镜像后 `Cmd+Q` 重开刷新工具清单）：名称 `ai-video`、URL `http://127.0.0.1:8790/mcp`、请求头 `Authorization: Bearer <STUDIO_API_TOKEN>`。
   - **Cherry Studio**：引导用户在 **`设置 → MCP 服务器 → 添加 → 从 JSON 导入`** 粘贴标准 `mcpServers` JSON 块即可。

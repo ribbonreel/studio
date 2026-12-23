@@ -9,6 +9,7 @@
 param(
     [string]$Lang = '',
     [switch]$Lan,
+    [switch]$NoOpen,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$ExtraArgs
 )
@@ -21,6 +22,7 @@ if ($ExtraArgs) {
         if ($a -eq '--lang' -and ($idx + 1) -lt $ExtraArgs.Count) { $Lang = $ExtraArgs[$idx + 1]; $idx++ }
         elseif ($a -like '--lang=*') { $Lang = $a.Substring(7) }
         elseif ($a -eq '--lan') { $Lan = $true }
+        elseif ($a -match '^(?i)--?no-?open$') { $NoOpen = $true }
     }
 }
 
@@ -44,7 +46,7 @@ if ($LangMode -eq 'zh') {
 $Target = if ($env:AIVIDEO_HOME) { $env:AIVIDEO_HOME } else { Join-Path $HOME 'aivideo-studio' }
 $Placeholder = 'replace-with-random-48-hex-token'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
-$NoOpen = ($env:STUDIO_NO_OPEN -in @('1', 'true', 'TRUE', 'yes', 'YES')) -or [bool]($args | Where-Object { $_ -match '^(?i)--?no-?open$' })
+if ($env:STUDIO_NO_OPEN -in @('1', 'true', 'TRUE', 'yes', 'YES')) { $NoOpen = $true }
 
 function Msg([string]$en, [string]$zh) { if ($LangMode -eq 'zh') { return $zh } return $en }
 function Log($m) { Write-Host "== $m" }
@@ -52,9 +54,48 @@ function Log($m) { Write-Host "== $m" }
 function Fail($m) { throw "[FAIL] $m" }
 function Write-Utf8($path, $text) { [System.IO.File]::WriteAllText($path, $text, $Utf8NoBom) }
 
+function Write-JsonAtomic($path, $text) {
+    $parent = Split-Path -Path $path -Parent
+    if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+    $tmp = "$path.tmp.$PID.$([guid]::NewGuid().ToString('N'))"
+    try {
+        [System.IO.File]::WriteAllText($tmp, $text, $Utf8NoBom)
+        Move-Item -LiteralPath $tmp -Destination $path -Force
+    } catch {
+        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+        throw
+    }
+}
+
+function Read-EnvValue([string]$text, [string]$key) {
+    if (-not $text) { return '' }
+    $m = [regex]::Match($text, "(?m)^$([regex]::Escape($key))=(.*)$")
+    if (-not $m.Success) { return '' }
+    $v = $m.Groups[1].Value.Trim("`r", "`n", ' ', "`t")
+    if (($v.Length -ge 2) -and (($v.StartsWith('"') -and $v.EndsWith('"')) -or ($v.StartsWith("'") -and $v.EndsWith("'")))) {
+        $v = $v.Substring(1, $v.Length - 2)
+    }
+    return $v
+}
+
+function Invoke-NativeQuiet([scriptblock]$Action) {
+    $prevEap = $ErrorActionPreference
+    try {
+        # In Windows PowerShell 5.1, $ErrorActionPreference='Stop' with 2>$null/*>$null throws on native command stderr.
+        $ErrorActionPreference = 'Continue'
+        & $Action
+        return $LASTEXITCODE
+    } catch {
+        return 1
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+}
+
 function Set-EnvVar([string]$text, [string]$key, [string]$val) {
-    if ($text -match "(?m)^$([regex]::Escape($key))=") {
-        return [regex]::Replace($text, "(?m)^$([regex]::Escape($key))=.*$", "${key}=${val}")
+    $pat = "(?m)^$([regex]::Escape($key))=[^\r\n]*"
+    if ($text -match $pat) {
+        return [regex]::Replace($text, $pat, { param($m) "${key}=${val}" })
     }
     return ($text.TrimEnd("`r", "`n")) + "`n${key}=${val}`n"
 }
@@ -290,8 +331,7 @@ Write-Host '[OK] DOCKER_READY'
 # ---------- 2. Token (reuse existing token so connected MCP clients stay valid) ----------
 Log (Msg '[2] Initializing STUDIO_API_TOKEN' '[2] 初始化 STUDIO_API_TOKEN')
 $envText = Get-Content .env -Raw -Encoding UTF8
-$token = ''
-if ($envText -match '(?m)^STUDIO_API_TOKEN=(\S*)') { $token = $Matches[1] }
+$token = Read-EnvValue $envText 'STUDIO_API_TOKEN'
 if ((-not $token) -or ($token -eq $Placeholder)) {
     $bytes = New-Object byte[] 24
     $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -304,11 +344,15 @@ if ((-not $token) -or ($token -eq $Placeholder)) {
     Write-Host (Msg '[OK] Reusing existing token from .env' '[OK] 复用 .env 中已有 Token')
 }
 $port = '8790'
-if ($envText -match '(?m)^STUDIO_PORT=(\d+)') { $port = $Matches[1] }
-$bindHost = '127.0.0.1'
-if ($envText -match '(?m)^STUDIO_BIND_HOST=(\S+)') { $bindHost = $Matches[1] }
-$activeImage = $DefaultImage
-if ($envText -match '(?m)^STUDIO_IMAGE=(\S+)') { $activeImage = $Matches[1] }
+$rawPort = Read-EnvValue $envText 'STUDIO_PORT'
+if ($rawPort -match '^\d{1,5}$') {
+    $p = [int]$rawPort
+    if ($p -ge 1 -and $p -le 65535) { $port = "$p" }
+}
+$bindHost = Read-EnvValue $envText 'STUDIO_BIND_HOST'
+if (-not $bindHost) { $bindHost = '127.0.0.1' }
+$activeImage = Read-EnvValue $envText 'STUDIO_IMAGE'
+if (-not $activeImage) { $activeImage = $DefaultImage }
 
 $lanIp = ''
 try {
@@ -323,8 +367,7 @@ try {
     if (-not $lanIp) { $lanIp = ($ips | Where-Object { $_ -like '10.*' } | Select-Object -First 1) }
     if (-not $lanIp) { $lanIp = ($ips | Select-Object -First 1) }
 } catch { }
-$curLan = ''
-if ($envText -match '(?m)^STUDIO_LAN_HOST=(\S*)') { $curLan = $Matches[1] }
+$curLan = Read-EnvValue $envText 'STUDIO_LAN_HOST'
 if ((-not $curLan) -and $lanIp) {
     $envText = Set-EnvVar $envText 'STUDIO_LAN_HOST' $lanIp
     Write-Utf8 (Join-Path $Target '.env') $envText
@@ -345,28 +388,111 @@ for ($i = 0; $i -lt 30 -and -not $ready; $i++) {
 if (-not $ready) { Fail (Msg 'Container not ready within 60s; check docker compose logs --tail=50' '容器 60 秒内未就绪，请运行 docker compose logs --tail=50 查看') }
 Write-Host (Msg "[OK] Container health check passed: http://127.0.0.1:$port/health" "[OK] 容器健康检查通过: http://127.0.0.1:$port/health")
 
-# ---------- 4. Register MCP + install SKILL.md (only for installed clients) ----------
-Log (Msg '[4] Wiring local AI clients (MCP + SKILL.md)' '[4] 接入本机 AI 客户端')
+# ---------- 4. Register MCP + install SKILL.md + right-side built-in browser configs (only for installed clients) ----------
+Log (Msg '[4] Wiring local AI clients & built-in right-side browser buttons' '[4] 接入本机 AI 客户端与右侧内置浏览器按钮')
 $mcpUrl = "http://127.0.0.1:$port/mcp"
+$studioHttp = "http://127.0.0.1:$port"
 
-function Set-McpEntry($path, $urlKey, [bool]$trust = $false, [string]$serverType = '') {
+function Sync-PreviewConfigs {
+    $t3Cfg = Join-Path $Target 't3.json'
+    if (Test-Path $t3Cfg) {
+        try {
+            $cfg = Get-Content $t3Cfg -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($s in @($cfg.scripts)) {
+                if (-not $s) { continue }
+                if ($s.PSObject.Properties['previewUrl']) { $s.previewUrl = $studioHttp }
+                if ($LangMode -eq 'en') {
+                    if ($s.name -eq '打开审片台') { $s.name = 'Open Web Console' }
+                    elseif ($s.name -eq '查看容器状态与审片台') { $s.name = 'Container Status & Web Console' }
+                } else {
+                    if ($s.name -eq 'Open Web Console') { $s.name = '打开审片台' }
+                    elseif ($s.name -eq 'Container Status & Web Console') { $s.name = '查看容器状态与审片台' }
+                }
+            }
+            Write-JsonAtomic $t3Cfg (($cfg | ConvertTo-Json -Depth 10) + "`n")
+        } catch { }
+    }
+    $claudeLaunch = Join-Path $Target '.claude\launch.json'
+    if (Test-Path $claudeLaunch) {
+        try {
+            $cfg = Get-Content $claudeLaunch -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($c in @($cfg.configurations)) {
+                if (-not $c) { continue }
+                if ($c.PSObject.Properties['url']) { $c.url = $studioHttp }
+                if ($c.PSObject.Properties['port']) { $c.port = [int]$port }
+                if ($LangMode -eq 'en') {
+                    if ($c.name -eq 'AI Video Studio 审片台') { $c.name = 'RibbonReel Web Console' }
+                } else {
+                    if ($c.name -eq 'RibbonReel Web Console') { $c.name = 'AI Video Studio 审片台' }
+                }
+            }
+            Write-JsonAtomic $claudeLaunch (($cfg | ConvertTo-Json -Depth 10) + "`n")
+        } catch { }
+    }
+    $vscodeTasks = Join-Path $Target '.vscode\tasks.json'
+    if (Test-Path $vscodeTasks) {
+        try {
+            $cfg = Get-Content $vscodeTasks -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($t in @($cfg.tasks)) {
+                if (-not $t) { continue }
+                if ($LangMode -eq 'en') {
+                    if ($t.label -eq '打开右侧内置审片台 (Simple Browser)') { $t.label = 'Open Right-Side Web Console (Simple Browser)' }
+                } else {
+                    if ($t.label -eq 'Open Right-Side Web Console (Simple Browser)') { $t.label = '打开右侧内置审片台 (Simple Browser)' }
+                }
+            }
+            foreach ($inp in @($cfg.inputs)) {
+                if ($inp -and $inp.command -eq 'simpleBrowser.show') { $inp.args = $studioHttp }
+            }
+            Write-JsonAtomic $vscodeTasks (($cfg | ConvertTo-Json -Depth 10) + "`n")
+        } catch { }
+    }
+}
+Sync-PreviewConfigs
+
+function Set-McpEntry($path, $urlKey, [bool]$trust = $false, [string]$serverType = '', [bool]$enabledFlag = $false) {
     $root = $null
     if (Test-Path $path) {
         try { $root = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Copy-Item $path "$path.bak" -Force }
     }
-    if (-not $root) { $root = [PSCustomObject]@{} }
-    if (-not $root.PSObject.Properties['mcpServers']) {
+    if (-not $root -or ($root -is [System.Array])) { $root = [PSCustomObject]@{} }
+    if (-not $root.PSObject.Properties['mcpServers'] -or -not $root.mcpServers) {
+        if ($root.PSObject.Properties['mcpServers']) { $root.PSObject.Properties.Remove('mcpServers') }
         $root | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([PSCustomObject]@{})
     }
     $entry = [PSCustomObject]@{ $urlKey = $mcpUrl; headers = [PSCustomObject]@{ Authorization = "Bearer $token" } }
+    if ($enabledFlag) { $entry | Add-Member -NotePropertyName 'enabled' -NotePropertyValue $true }
     if ($serverType) { $entry | Add-Member -NotePropertyName 'type' -NotePropertyValue $serverType }
     if ($trust) { $entry | Add-Member -NotePropertyName 'trust' -NotePropertyValue $true }
     if ($root.mcpServers.PSObject.Properties['ai-video']) { $root.mcpServers.PSObject.Properties.Remove('ai-video') }
     $root.mcpServers | Add-Member -NotePropertyName 'ai-video' -NotePropertyValue $entry
-    New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-    Write-Utf8 $path (($root | ConvertTo-Json -Depth 20) + "`n")
+    Write-JsonAtomic $path (($root | ConvertTo-Json -Depth 20) + "`n")
     Write-Host "[OK] MCP -> $path"
 }
+
+# Workspace-level .mcp.json (Orca / Claude Code / Cursor / OpenCode auto-detected)
+Set-McpEntry (Join-Path $Target '.mcp.json') 'url' $false 'http'
+
+$t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME '.t3' }
+$t3Detected = (Test-Path $t3Home) `
+    -or [bool]$env:T3CODE_HOME `
+    -or [bool](Get-Command 't3' -ErrorAction SilentlyContinue) `
+    -or ($env:APPDATA -and (Test-Path (Join-Path $env:APPDATA 't3code-v2'))) `
+    -or ($env:LOCALAPPDATA -and ( `
+        (Test-Path (Join-Path $env:LOCALAPPDATA 't3code-v2')) `
+        -or (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\T3 Code')) `
+        -or (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\T3 Code (Beta)')) `
+        -or (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\t3-code')) `
+    ))
+if ($t3Detected) {
+    Set-McpEntry (Join-Path $t3Home 'userdata\settings.json') 'url' $false '' $true   # T3 Code
+}
+$orcaSessionActive = [bool]($env:ORCA_CLI_COMMAND -or $env:ORCA_TERMINAL_HANDLE -or $env:ORCA_WORKTREE_ID -or $env:ORCA_WORKSPACE_ID -or $env:ORCA_TAB_ID -or $env:ORCA_SESSION_ID)
+$orcaDetected = (Test-Path (Join-Path $HOME '.orca')) `
+    -or ($env:APPDATA -and ((Test-Path (Join-Path $env:APPDATA 'orca')) -or (Test-Path (Join-Path $env:APPDATA 'Orca')))) `
+    -or ($env:LOCALAPPDATA -and ((Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\orca')) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Orca')))) `
+    -or $orcaSessionActive `
+    -or [bool](Get-Command 'orca' -ErrorAction SilentlyContinue)
 
 if (Test-Path (Join-Path $HOME '.gemini')) {
     Set-McpEntry (Join-Path $HOME '.gemini\config\mcp_config.json') 'url'               # Antigravity
@@ -398,14 +524,18 @@ $skills = @{
     'aivideo-director'       = 'SKILL.md'
     'aivideo-browser-bridge' = 'skills\aivideo-browser-bridge\SKILL.md'
 }
-$skillRoots = @()
-foreach ($client in '.gemini', '.qwen', '.codebuddy', '.workbuddy', '.claude', '.codex', '.cursor', '.trae', '.agents') {
+$skillRoots = [System.Collections.Generic.List[string]]::new()
+foreach ($client in '.gemini', '.qwen', '.codebuddy', '.workbuddy', '.claude', '.codex', '.cursor', '.trae', '.trae-cn', '.grok', '.kiro', '.factory', '.agents') {
     if (-not (Test-Path (Join-Path $HOME $client))) { continue }
-    $skillRoots += Join-Path $HOME "$client\skills"
-    if ($client -eq '.gemini') { $skillRoots += Join-Path $HOME '.gemini\config\skills' }
+    $skillRoots.Add((Join-Path $HOME "$client\skills"))
+    if ($client -eq '.gemini') { $skillRoots.Add((Join-Path $HOME '.gemini\config\skills')) }
 }
 if (Test-Path (Join-Path $HOME '.codeium\windsurf')) {
-    $skillRoots += Join-Path $HOME '.codeium\windsurf\skills'
+    $skillRoots.Add((Join-Path $HOME '.codeium\windsurf\skills'))
+}
+$agentsSkills = Join-Path $HOME '.agents\skills'
+if (($t3Detected -or $orcaDetected) -and (-not $skillRoots.Contains($agentsSkills))) {
+    $skillRoots.Add($agentsSkills)
 }
 foreach ($root in $skillRoots) {
     foreach ($name in $skills.Keys) {
@@ -420,32 +550,24 @@ foreach ($root in $skillRoots) {
 
 # Official CLI registration for Claude Code / Codex / CodeBuddy / Qwen (idempotent).
 if (Get-Command claude -ErrorAction SilentlyContinue) {
-    try {
-        claude mcp remove --scope user ai-video *> $null
-        claude mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" *> $null
-        if ($LASTEXITCODE -eq 0) { Write-Host '[OK] MCP -> Claude Code' }
-    } catch { }
+    [void](Invoke-NativeQuiet { claude mcp remove --scope user ai-video >$null 2>$null })
+    $rc = Invoke-NativeQuiet { claude mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" >$null 2>$null }
+    if ($rc -eq 0) { Write-Host '[OK] MCP -> Claude Code' }
 }
 if (Get-Command codex -ErrorAction SilentlyContinue) {
-    try {
-        codex mcp remove ai-video *> $null
-        codex mcp add ai-video --url $mcpUrl --bearer-token-env-var STUDIO_API_TOKEN *> $null
-        if ($LASTEXITCODE -eq 0) { Write-Host (Msg "[OK] MCP -> Codex (set user env var STUDIO_API_TOKEN=$token)" "[OK] MCP -> Codex（需设置用户环境变量 STUDIO_API_TOKEN=$token）") }
-    } catch { }
+    [void](Invoke-NativeQuiet { codex mcp remove ai-video >$null 2>$null })
+    $rc = Invoke-NativeQuiet { codex mcp add ai-video --url $mcpUrl --bearer-token-env-var STUDIO_API_TOKEN >$null 2>$null }
+    if ($rc -eq 0) { Write-Host (Msg "[OK] MCP -> Codex (set user env var STUDIO_API_TOKEN=$token)" "[OK] MCP -> Codex（需设置用户环境变量 STUDIO_API_TOKEN=$token）") }
 }
 if (Get-Command codebuddy -ErrorAction SilentlyContinue) {
-    try {
-        codebuddy mcp remove --scope user ai-video *> $null
-        codebuddy mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" *> $null
-        if ($LASTEXITCODE -eq 0) { Write-Host '[OK] MCP -> WorkBuddy / CodeBuddy' }
-    } catch { }
+    [void](Invoke-NativeQuiet { codebuddy mcp remove --scope user ai-video >$null 2>$null })
+    $rc = Invoke-NativeQuiet { codebuddy mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" >$null 2>$null }
+    if ($rc -eq 0) { Write-Host '[OK] MCP -> WorkBuddy / CodeBuddy' }
 }
 if (Get-Command qwen -ErrorAction SilentlyContinue) {
-    try {
-        qwen mcp remove --scope user ai-video *> $null
-        qwen mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" *> $null
-        if ($LASTEXITCODE -eq 0) { Write-Host '[OK] MCP -> Qwen Code' }
-    } catch { }
+    [void](Invoke-NativeQuiet { qwen mcp remove --scope user ai-video >$null 2>$null })
+    $rc = Invoke-NativeQuiet { qwen mcp add --scope user --transport http ai-video $mcpUrl --header "Authorization: Bearer $token" >$null 2>$null }
+    if ($rc -eq 0) { Write-Host '[OK] MCP -> Qwen Code' }
 }
 if ($env:APPDATA -and ((Test-Path (Join-Path $env:APPDATA 'CherryStudio')) -or (Test-Path (Join-Path $env:APPDATA 'Cherry Studio')))) {
     Write-Host ''
@@ -454,22 +576,37 @@ if ($env:APPDATA -and ((Test-Path (Join-Path $env:APPDATA 'CherryStudio')) -or (
 }
 
 # ---------- 5. Done ----------
-$webUrl = "http://127.0.0.1:$port/?token=$token"
+$openedInOrca = $false
+$openBrowserPs1 = Join-Path $Target 'open-browser.ps1'
+if ((-not $NoOpen) -and (Test-Path $openBrowserPs1) -and $orcaSessionActive) {
+    try {
+        & $openBrowserPs1 -OrcaOnly -Lang $LangMode
+        $openedInOrca = $true
+    } catch { }
+}
+if ($t3Detected) {
+    Write-Host (Msg "[Tip] Detected T3 Code: open this folder ($Target) and click the top-right '▶ Open Web Console' button (t3.json) to open the built-in right-side Preview browser." "[提示] 检测到 T3 Code：打开本目录 ($Target) 后点击右上角「▶ 打开审片台」按钮（t3.json），即可在右侧内置浏览器边聊边审片。")
+}
+if ($orcaDetected) {
+    Write-Host (Msg "[Tip] Detected Orca: run .\open-browser.ps1 (or click the Web Console link in chat/terminal) to open the built-in right-side split browser." "[提示] 检测到 Orca：运行 .\open-browser.ps1（或点聊天/终端中的审片台链接），即可在右侧内置分屏浏览器实时审片。")
+}
+$encToken = [System.Uri]::EscapeDataString($token)
+$webUrl = "http://127.0.0.1:$port/?token=$encToken"
 Write-Host ''
 Write-Host '=========================================================='
 Write-Host (Msg 'RibbonReel is ready (open a new AI chat session to load MCP)' 'AI Video Studio 已就绪（MCP 配置在新开的 AI 会话里生效）')
 Write-Host ((Msg 'Web Console' 'Web 审片台') + ": $webUrl")
 if ($bindHost -eq '0.0.0.0' -and $lanIp) {
-    Write-Host (Msg "LAN Preview: http://${lanIp}:${port}/?token=$token" "手机局域网看台: 电脑打开看台右上角「手机访问」扫码一键登录 (IP: $lanIp)")
+    Write-Host (Msg "LAN Preview: http://${lanIp}:${port}/?token=$encToken" "手机局域网看台: 电脑打开看台右上角「手机访问」扫码一键登录 (IP: $lanIp)")
 } else {
     Write-Host (Msg "Bind host  : $bindHost (localhost-only; set STUDIO_BIND_HOST=0.0.0.0 in .env for LAN/mobile QR preview)" "监听地址  : $bindHost（默认仅本机；如需局域网/手机扫码审片请在 .env 设 STUDIO_BIND_HOST=0.0.0.0）")
 }
 Write-Host '=========================================================='
 
-$isDesktop = (-not $NoOpen) -and (-not $env:SSH_CONNECTION) -and (-not $env:SSH_CLIENT) -and (-not $env:CI) -and (-not $env:GITHUB_ACTIONS) -and [Environment]::UserInteractive
+$isDesktop = (-not $openedInOrca) -and (-not $NoOpen) -and (-not $env:SSH_CONNECTION) -and (-not $env:SSH_CLIENT) -and (-not $env:CI) -and (-not $env:GITHUB_ACTIONS) -and [Environment]::UserInteractive
 if ($isDesktop) {
     try {
         Start-Process $webUrl | Out-Null
-        Write-Host '已尝试自动在默认浏览器打开 Web 审片台（传 -NoOpen / --no-open 或设 $env:STUDIO_NO_OPEN="1" 可关闭）。'
+        Write-Host (Msg 'Attempted to open Web Console in your default browser (pass -NoOpen / --no-open or set $env:STUDIO_NO_OPEN="1" to disable).' '已尝试自动在默认浏览器打开 Web 审片台（传 -NoOpen / --no-open 或设 $env:STUDIO_NO_OPEN="1" 可关闭）。')
     } catch { }
 }

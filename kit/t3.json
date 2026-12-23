@@ -1,0 +1,20 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "local",
+  "scripts": [
+    {
+      "name": "打开审片台",
+      "command": "docker compose up -d",
+      "icon": "play",
+      "previewUrl": "http://127.0.0.1:8790",
+      "autoOpenPreview": true
+    },
+    {
+      "name": "查看容器状态与审片台",
+      "command": "docker compose ps",
+      "icon": "configure",
+      "previewUrl": "http://127.0.0.1:8790",
+      "autoOpenPreview": true
+    }
+  ]
+}

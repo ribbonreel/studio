@@ -1,6 +1,6 @@
 # RibbonReel
 
-[![Version](https://img.shields.io/badge/version-v1.0.68-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.69-blue)](./CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED)](https://github.com/ribbonreel/studio/pkgs/container/studio)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -9,13 +9,13 @@
 
 **A local-first, zero-Python Docker video production and automated editing studio controlled via 16 native MCP tools.**
 
-RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default) and connects to **Claude Code, Codex, Cursor, Windsurf, Antigravity (AGY), Gemini CLI, Cline, and OpenCode** over Streamable HTTP MCP. Direct full-spectrum videos—from zero-key raw-footage rough cuts and DaVinci/Premiere NLE exports to 2.5D motion comics, 7 locked animation styles, short dramas, product UGC ads, reference remakes, and 12-language localization—with zero API credit markups and no local GPU.
+RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default) and connects to **T3 Code, Orca, Claude Code, Codex, Cursor, Windsurf, Antigravity (AGY), Gemini CLI, Cline, and OpenCode** over Streamable HTTP MCP (with built-in right-side browser launch buttons via `t3.json`, `open-browser.sh` / `open-browser.ps1`, `.claude/launch.json`, and `.vscode/tasks.json`). Direct full-spectrum videos—from zero-key raw-footage rough cuts and DaVinci/Premiere NLE exports to 2.5D motion comics, 7 locked animation styles, short dramas, product UGC ads, reference remakes, and 12-language localization—with zero API credit markups and no local GPU.
 
 - **Zero-Python pure-Go single container (`v1.0.64+`)**: One static `CGO_ENABLED=0` Go binary + embedded Web Console + bundled `whisper-cli` (`ggml-base-q5_1.bin`), standalone `ffmpeg`/`ffprobe`, Typst, and Noto fonts (`linux/amd64`, `linux/arm64`). Runs smoothly on an 8 GB laptop.
 - **Zero API markup (BYOK)**: Calls your own official vendor APIs directly (Google Gemini/Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, or any OpenAI-compatible gateway). Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
 - **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, and AES-256-GCM encrypted `/data/secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind a recurring fee.
 
-> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.68`).
+> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.69`).
 
 ---
 
@@ -72,7 +72,7 @@ curl -fsSL https://ribbonreel.com/install.sh | bash -s -- --lang en
 irm https://ribbonreel.com/install.ps1 | iex
 ```
 
-The installer is idempotent: it checks/starts Docker Desktop, generates or reuses a 48-hex `STUDIO_API_TOKEN`, sets `STUDIO_IMAGE=ghcr.io/ribbonreel/studio:latest` and `AIVIDEO_SECURITY__DEFAULT_CURRENCY=USD`, waits for `/health`, registers MCP + `SKILL.md` for detected clients (Claude Code, Codex, Cursor, **Windsurf**, Antigravity, Gemini CLI, Cline, Trae), and prints your authenticated Web Console URL (`http://127.0.0.1:8790/?token=<TOKEN>`).
+The installer is idempotent: it checks/starts Docker Desktop, generates or reuses a 48-hex `STUDIO_API_TOKEN`, sets `STUDIO_IMAGE=ghcr.io/ribbonreel/studio:latest` and `AIVIDEO_SECURITY__DEFAULT_CURRENCY=USD`, waits for `/health`, registers MCP + `SKILL.md` + right-side browser launch buttons (`t3.json`, `open-browser.sh` / `open-browser.ps1`, `.claude/launch.json`, `.vscode/tasks.json`) for detected clients (**T3 Code**, **Orca**, Claude Code, Codex, Cursor, **Windsurf**, Antigravity, Gemini CLI, Cline, Trae), and prints your authenticated Web Console URL (`http://127.0.0.1:8790/?token=<TOKEN>`).
 
 ---
 
@@ -116,7 +116,7 @@ Streamable HTTP endpoint: `http://127.0.0.1:8790/mcp` · Header: `Authorization:
   }
   ```
 
-See [`kit/SKILL.md`](./kit/SKILL.md) for Gemini CLI, Cline, OpenCode, and Cherry Studio setups.
+See [`kit/SKILL.md`](./kit/SKILL.md) for T3 Code (`t3.json` top-right Preview button), Orca (`open-browser.sh` right-split browser), Gemini CLI, Cline, OpenCode, and Cherry Studio setups.
 
 ---
 

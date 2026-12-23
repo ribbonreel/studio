@@ -1,6 +1,6 @@
 # RibbonReel / AI Video Studio（中文说明）
 
-[![Version](https://img.shields.io/badge/version-v1.0.68-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.69-blue)](./CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED)](https://aivideo.dorapush.com/)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -9,13 +9,13 @@
 
 **把零 Python、纯 Go 单容器 AI 视频制片与自动剪辑流水线装进自己的电脑。**
 
-RibbonReel（中国区产品名 AI Video Studio）是一个跑在本地 Docker 中的商业视频制片台与自动剪辑工具，通过 16 个原生 Streamable HTTP MCP 工具接入你常用的 AI 客户端（Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen 等），配合本地 Web 审片台完成从剧本、定妆、分镜、渲染、粗剪、字幕混音到 11 平台交付的全过程。
+RibbonReel（中国区产品名 AI Video Studio）是一个跑在本地 Docker 中的商业视频制片台与自动剪辑工具，通过 16 个原生 Streamable HTTP MCP 工具接入你常用的 AI 客户端（T3 Code、Orca、Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen 等），配合本地 Web 审片台（内置 `t3.json`、`open-browser.sh`/`open-browser.ps1`、`.claude/launch.json` 与 `.vscode/tasks.json` 右侧内置浏览器一键打开配置，支持边聊边审片）完成从剧本、定妆、分镜、渲染、粗剪、字幕混音到 11 平台交付的全过程。
 
 - **自带官方 API Key（BYOK），零抽成**：容器直连各厂商官方接口，不转卖算力点数；纯实拍自动粗剪、2.5D 动态漫与 12 语种出海重渲均为 ¥0 视频费。
 - **不需要独立显卡，零 Python 纯 Go 单容器（`v1.0.64+`）**：容器内置 `whisper-cli` 与 `ggml-base-q5_1.bin` 语音模型、独立 FFmpeg 子进程、Typst 与 Noto CJK 字体，8GB 内存轻薄本即可运行。
 - **数据留在本地，默认仅本机监听**：默认绑定 `127.0.0.1:8790`（需要局域网手机扫码看台时可在 `.env` 设 `STUDIO_BIND_HOST=0.0.0.0`），剧本、分镜、实拍原片与 AES-256-GCM 加密后的 API Key 全部留在你电脑的 Docker 数据卷 `/data` 中；单条/单集基础创作与 1080p 无水印导出永久免费。
 
-> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管可逐行审计的安装套件（[`kit/`](./kit/)）、AI 导演 Skill、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。双架构预编译容器同时提供全球镜像 `ghcr.io/ribbonreel/studio:latest` 与国内高速源 `docker.cnb.cool/aivideo-studio-cn/studio/aivideo-studio:latest`（`--lang zh` 或中文系统自动选用国内高速源），当前版本：`v1.0.68`。
+> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管可逐行审计的安装套件（[`kit/`](./kit/)）、AI 导演 Skill、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。双架构预编译容器同时提供全球镜像 `ghcr.io/ribbonreel/studio:latest` 与国内高速源 `docker.cnb.cool/aivideo-studio-cn/studio/aivideo-studio:latest`（`--lang zh` 或中文系统自动选用国内高速源），当前版本：`v1.0.69`。
 
 ---
 
@@ -58,7 +58,7 @@ curl -fsSL https://aivideo.dorapush.com/install.sh | bash -s -- --lang zh
 irm https://aivideo.dorapush.com/install.ps1 | iex
 ```
 
-脚本可重复运行：自动探测或拉起 Docker Desktop，生成或复用 `.env` 中的 48 位随机 `STUDIO_API_TOKEN`，拉取双架构镜像并启动容器，向本机已安装的 AI 客户端（含 **Windsurf**、Claude Code、Codex、Cursor、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen、Trae）注册 MCP 与 `SKILL.md`，最后打印带登录口令的 Web 审片台地址 `http://127.0.0.1:8790/?token=<TOKEN>`。
+脚本可重复运行：自动探测或拉起 Docker Desktop，生成或复用 `.env` 中的 48 位随机 `STUDIO_API_TOKEN`，拉取双架构镜像并启动容器，向本机已安装的 AI 客户端（含 **T3 Code**、**Orca**、**Windsurf**、Claude Code、Codex、Cursor、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen、Trae）注册 MCP、`SKILL.md` 与右侧内置浏览器打开按钮，最后打印带登录口令的 Web 审片台地址 `http://127.0.0.1:8790/?token=<TOKEN>`。
 
 ---
 

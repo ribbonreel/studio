@@ -58,6 +58,12 @@ PLACEHOLDER="replace-with-random-48-hex-token"
 CONTAINER_NAME="aivideo-studio"
 PORT="${STUDIO_PORT:-8790}"
 
+read_env_val() {
+  [ -f .env ] || return 0
+  grep -E "^${1}=" .env 2>/dev/null | head -n1 | cut -d= -f2- \
+    | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true
+}
+
 ensure_env_file() {
   if [ ! -f .env ]; then
     if [ "${FIX_MODE}" -eq 1 ] && [ -f .env.example ]; then
@@ -73,11 +79,13 @@ ensure_env_file() {
   if grep -q $'\r' .env 2>/dev/null; then
     tr -d '\r' < .env > .env.tmp && mv .env.tmp .env
   fi
-  # shellcheck disable=SC1091
-  set -a; source .env; set +a
-  PORT="$(printf '%s' "${STUDIO_PORT:-8790}" | tr -d '\r')"
-  local tok
-  tok="$(printf '%s' "${STUDIO_API_TOKEN:-}" | tr -d '\r')"
+  local env_port tok
+  env_port="$(read_env_val STUDIO_PORT)"
+  PORT="${env_port:-${STUDIO_PORT:-8790}}"
+  if ! [[ "${PORT}" =~ ^[0-9]+$ ]] || [ "${PORT}" -lt 1 ] || [ "${PORT}" -gt 65535 ]; then
+    PORT="8790"
+  fi
+  tok="$(read_env_val STUDIO_API_TOKEN)"
   if [ -z "${tok}" ] || [ "${tok}" = "${PLACEHOLDER}" ]; then
     if [ "${FIX_MODE}" -eq 1 ] && command -v openssl >/dev/null 2>&1; then
       tok="$(openssl rand -hex 24)"
