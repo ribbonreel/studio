@@ -1,6 +1,6 @@
 # RibbonReel
 
-[![Version](https://img.shields.io/badge/version-v1.0.69-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.70-blue)](./CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED)](https://github.com/ribbonreel/studio/pkgs/container/studio)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -15,7 +15,7 @@ RibbonReel runs strictly on your own machine (`http://127.0.0.1:8790` by default
 - **Zero API markup (BYOK)**: Calls your own official vendor APIs directly (Google Gemini/Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, or any OpenAI-compatible gateway). Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
 - **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a mandatory 48-hex `STUDIO_API_TOKEN`, read-only `./inbox:ro`, and AES-256-GCM encrypted `/data/secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind a recurring fee.
 
-> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.69`).
+> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the line-by-line auditable install & operations kit ([`kit/`](./kit/)), MCP director skills, 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking. The multi-arch container image is published at `ghcr.io/ribbonreel/studio:latest` (Current release: `v1.0.70`).
 
 ---
 

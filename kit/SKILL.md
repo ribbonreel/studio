@@ -241,7 +241,7 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
 | `snapshot_manage` | 创建不可变审片快照、对比差异与一键回滚 |
 | `billing_ledger` | 查看人民币/美元费用明细与开跑前预算预估 |
 | `series_preprod` | 多集连续剧工坊（大纲/角色圣经/剧本/跨集实体状态与连续性账本 `continuity_ledger`·`continuity_audit`·`continuity_commit`/受影响镜头重编译/Auto-Pilot，Pro 功能） |
-| `prompt_governance` | 管理项目/剧集级导演创作笔记与风格覆盖 |
+| `prompt_governance` | 三层创作习惯与提示词治理（`global`/`series`/`project` 叮嘱增删改启停 `studio_notes_list`/`studio_notes_add`/`studio_notes_update`/`studio_notes_delete`、默认出品偏好与锁词/违禁词 `habits_get`/`habits_update`、提示词覆盖） |
 | `import_asset_image` | 导出客户端生图简报（商业版自动返回脱敏结构化空间简报 `export_image_briefs`）、导入外部角色/场景/首尾帧图片并管理血缘（支持 `/data/inbox`、`source_url`、`image_base64`） |
 | `import_shot_media` | 导入本地/外部 `.mp4/.mov/.mkv/.webm/.m4v` 视频、WAV/MP3 音频或成品母带（纯原片剪辑支持 `auto_create_shot`、`source_origin: "raw_capture"`、`is_ai_generated: false` 免打 AI 水印）并可选触发 0-CCU 成片合成 |
 
@@ -264,9 +264,10 @@ gemini mcp add --trust --transport http ai-video http://127.0.0.1:8790/mcp --hea
    | 开场锚定 | **N0 / N1 / N2** | `/?modal=setup` · `/projects/{id}?tab=shots` | 未连看台发 Markdown 短链建议分屏 |
    | 视觉/资金强门禁 | **N3 / N4 / N5 / N6 / N8 / N15** | `?tab=materials` · `shots` · `assets` · `renders` · `/?modal=license` | **`yield_to_user: true`**：必须暂停交还用户确认后再推进（含 0-Key 写完分镜/导完首帧、报价选档、多模态 MP4 审片） |
    | 里程碑伴生 | **N7 / N9 / N10 / N11 / N12 / N13 / N14** | `?tab=renders` · `edit-plan` · `delivery` · `publish` · `/series` · `/avatars` · `/bgm` · `/prompts` | 看台未开附短链；看台已开简短口播不刷屏 |
-3. **长耗时任务实时播报 & 每出图立刻亮起**：
+3. **长耗时任务实时播报、每出图立刻亮起 & 三层创作习惯必读**：
    - 启动 `workflow_run` 或 `media_generate` 后，每 15–30 秒轮询一次 `workflow_run(action: "status")`，结合 `progress.rendered_shots / progress.total_shots`、`progress.active_plates` 与 `progress.latest_message` 口播进展；成片交付完成后直接给出 `progress.master_video_url`、`progress.deliverable_zip_url` 与看台短链。
    - **0-Key 客户端生图硬节奏**：执行 `client_import` 时，**每画好 1 张图必须立刻调用 1 次 `import_asset_image(action: "import")` 入库**，让 Web 看台实时亮起一张（切勿画完一整批最后统一导）；每完成 Stage-0 定妆（N5）与 Stage-1 首帧（N6），均须停下来让用户在看台核对后再进入下一步。
+   - **三层创作习惯必读（`Global -> Series -> Project`）**：每次调用 `studio_status`、`project_manage(create|get|configure)`、`series_preprod(create_series|get_series|promote_episode)` 与 `import_asset_image(export_image_briefs)` 时，必须立即读取内联返回的 `effective_rules`（`locked_terms`、`banned_terms`、按 `target` 标记的 `notes`、`inherit_global_rules`）与 `effective_config`（默认画幅、字幕模式/预设/去末尾标点、普通话锁腔、旁白模式、BGM、口播降噪）：按 `target=all|story` 指导剧本分镜与粗剪、`target=all|publish` + 锁词/违禁词指导发布文案与多语种翻译、`target=exemption` 仅豁免软性审美（绝不绕过空间几何/人脸/肢体/口型硬门禁），**严禁把自然语言剧情/文案叮嘱裸拼进生图/生视频扩散模型正向 Prompt**。
 4. **`client_direct` / `client_import`（0 云端 Key 直管模式）正确起跑与生图顺序**：
    - 当 `setup_models(action: "get")` 显示 `text_gen.provider == "client_direct"` 时，**不要对 0 分镜项目直接调 `workflow_run(start, entry: "story")`**；应先由当前 AI 客户端通过 `shot_manage(action: "update")` 写入分镜（带 `continuity.location_id` / `wall_orientation` / `lighting_state` 及多人俯视机位 `stage` 坐标，修完返回的 `stage_issues` 与 `entity_state_issues` 后再启动 `assets` / `preflight` / `render`，或启动 `story` 自动做 0-token 合规体检并复用现成分镜；凡由突发声响触发的人物起身/位移/转头必须拆成「前静后动」2 个 `beats`——Beat 1 静止听声、Beat 2 起身迈步，首帧 `posture` 锁在 `seated`/`standing` 严禁提前写 `walking` 防因果倒置）。多集连载开写 EP N 前先调 `series_preprod(action: "continuity_ledger")` 读取上集伤势/服化道/道具归属/伏笔状态，写完分镜调 `review_and_deliver(action: "continuity_audit")` 做 0 费用跨镜与跨集连贯体检，定稿后调 `series_preprod(action: "continuity_commit")` 将本集终态写回连续性账本并自动级联重算后续集。
    - 当 `image_gen.provider == "client_import"` 时，**先调 `import_asset_image(action: "export_image_briefs")`**：商业版（`commercial_hide_prompts: true`）不会拒绝对话，而是返回**脱敏结构化空间简报**（`prompts_redacted: true`，核心编译提示词置空防泄密，完整返回 Stage-0/Stage-1 缺失清单、`status`、`blocked_by`、`stage_issues`、`location_id`/`wall_orientation`/`lighting_state`、`spatial_summary`、`blocking_map_path`/`blocking_map_svg`、`prev_shot_ref`、参考图 `ref_images` 路径与角色、以及 `grid_groups` 2×2 四宫格分组）。
