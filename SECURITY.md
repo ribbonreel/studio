@@ -20,7 +20,7 @@ RibbonReel is built around a **local-first, zero-Python** native desktop archite
 | Resource / Endpoint | Location & Scope | Permission & Purpose |
 | :--- | :--- | :--- |
 | Persistent state | Local Studio app data dir | User-only read/write. Stores `studio.db` (SQLite), AES-256-GCM encrypted `secrets.enc`, rendered media, and local audio catalog cache. Preserved across desktop updates. |
-| Asset inbox | Scoped workspace `inbox/` | Drop raw footage, reference videos, product photos, or audio clips here. Arbitrary host path reads are disabled (`allow_local_paths: false`). |
+| Local media & inbox | Direct local paths + optional `inbox/` | Native desktop supports zero-copy local media reads with a built-in sensitive-path guard (blocking `secrets.enc`, `.api_token`, `studio.db`, `.ssh/`, etc.), plus an optional `inbox/` staging directory for browser downloads or restricted (`allow_local_paths: false`) setups. |
 | Deliverables | Workspace `outputs/` | Stores exported MP4s, subtitles, and `deliverable.zip` bundles. |
 | Listening port | `127.0.0.1:8790` (default) | Local Web Console, REST API, and `/mcp`. |
 

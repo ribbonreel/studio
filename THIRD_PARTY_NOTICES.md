@@ -1,6 +1,6 @@
 # Third-Party Software Notices
 
-RibbonReel (AI Video Studio Commercial Edition) bundles or invokes the following open-source components. All copyrights belong to their respective owners.
+RibbonReel (影轴 Commercial Edition) bundles or invokes the following open-source components. All copyrights belong to their respective owners.
 
 | Component | License | Usage in Container |
 | :--- | :--- | :--- |

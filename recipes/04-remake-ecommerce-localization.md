@@ -9,7 +9,7 @@
 ## 6. 爆款视频 1:1 复刻与角色替换
 
 - **输入方式**：一句话 + 参考原片 + 主角定妆照
-- **先准备**：把参考原片放进 `./inbox/ref.mp4`，并把要替换的新主角清晰定妆照发给 AI（或放进 `./inbox/`）
+- **先准备**：提供参考原片本机路径（如 `D:\refs\ref.mp4` 或放入 `inbox/`），并把要替换的新主角清晰定妆照发给 AI
 - **参考成本**：本地离线拆镜、音频提取与蓝图构建均为 **¥0**；渲染视频按你选定的官方模型秒价计费
 - **核心能力**：
   - `reference_remake(decompose)` 离线提取镜头切点、运镜节奏、伴奏与字幕蓝图；
@@ -19,13 +19,13 @@
 ### 一句话指令（中文）
 
 ```text
-先 0 费用离线拆镜 ./inbox/[ref.mp4] 建复刻蓝图，把主角换成我发的这张形象，保留原片运镜、动作节奏与画面氛围，开启表情同步并给我看四维保真对比分。
+先 0 费用离线拆镜 [填入参考原片本地路径] 建复刻蓝图，把主角换成我发的这张形象，保留原片运镜、动作节奏与画面氛围，开启表情同步并给我看四维保真对比分。
 ```
 
 ### One-Sentence Prompt (English)
 
 ```text
-Run zero-cost offline decomposition on ./inbox/[ref.mp4] with `reference_remake`, swap the lead character to the portrait I attached while keeping original camera pacing and atmosphere, run `audit_readiness` before rendering, and show the 4-dimension fidelity comparison after delivery.
+Run zero-cost offline decomposition on [local path to ref.mp4] with `reference_remake`, swap the lead character to the portrait I attached while keeping original camera pacing and atmosphere, run `audit_readiness` before rendering, and show the 4-dimension fidelity comparison after delivery.
 ```
 
 - **公开工具与选项**：`reference_remake(decompose / get / audit_readiness / compare)` · `import_asset_image` · `shot_manage` · `workflow_run`
@@ -60,20 +60,20 @@ Create a 30-second product-proof UGC ad (`product_proof_ugc_ad`) around this pro
 ## 8. 跨境一键出海：1 条中文片变 12 语种多国版本
 
 - **输入方式**：一句话 + 已有 Studio 项目或外部 `./inbox/` 成品视频
-- **先准备**：已有项目可直接执行；外部成品把 `.mp4` 放进 `./inbox/`，AI 会先导入并本地提取字幕
+- **先准备**：已有项目可直接执行；外部成品直接提供本机 `.mp4` 路径（或放进 `inbox/`），AI 会先零拷贝导入并本地提取字幕
 - **参考成本**：**¥0 视频重渲费**（不重渲画面、保留原伴奏与环境声；仅在开启外语配音时按槽 5 TTS 官方价计费）
 - **核心能力**：支持 12 种语言（单次最多输出 6 种语言），自动适配 TikTok、Instagram Reels、YouTube Shorts、ReelShort 竖屏安全区与双语防堆墙字幕。
 
 ### 一句话指令（中文）
 
 ```text
-把这个视频（或先导入 ./inbox/[master.mp4] 提取字幕后）用 localize 一键出海做成 [英文 TikTok + 日文 Reels] 两个版本，烧录双语字幕（如需外语配音开启槽 5 TTS），原画面 0 重渲费。
+把这个视频（或先导入 [本地 master.mp4 路径] 提取字幕后）用 localize 一键出海做成 [英文 TikTok + 日文 Reels] 两个版本，烧录双语字幕（如需外语配音开启槽 5 TTS），原画面 0 重渲费。
 ```
 
 ### One-Sentence Prompt (English)
 
 ```text
-Localize this project (or import ./inbox/[master.mp4] first) into [English for TikTok + Japanese for Instagram Reels] using `review_and_deliver(localize)` with zero video rerendering and burned-in bilingual subtitles (enable slot-5 TTS if dubbed voiceover is needed).
+Localize this project (or import [local path to master.mp4] first) into [English for TikTok + Japanese for Instagram Reels] using `review_and_deliver(localize)` with zero video rerendering and burned-in bilingual subtitles (enable slot-5 TTS if dubbed voiceover is needed).
 ```
 
 - **公开工具与选项**：`import_shot_media` · `review_and_deliver(localize)`

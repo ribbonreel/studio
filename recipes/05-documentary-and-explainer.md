@@ -37,7 +37,7 @@ Create a 45-second 16:9 humanistic food documentary (`food_humanistic_documentar
 - **适用题材**：爆文视听转译（`article_visual_essay`）、误区反转科普（`explainer_misconception`）、观点快评（`thought_commentary`）
 - **核心能力**：
   - 将长文或要点拆解为「提出误区 → 视觉拆解 → 结论反转」的短视频节奏；
-  - 用容器内置 Typst 引擎自动生成左上角栏目标签（`corner_tag`）与底部要点名牌条（`lower_third`）；
+  - 用本地内置 Typst 引擎自动生成左上角栏目标签（`corner_tag`）与底部要点名牌条（`lower_third`）；
   - 0 人出镜解说自动防幻觉人脸；AI 生成画面按国标 GB 45438-2025 自动写入合规标识，适合视频号、小红书、Bilibili 与抖音发布。
 
 ### 一句话指令（中文）

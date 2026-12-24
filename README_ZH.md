@@ -1,6 +1,6 @@
-# RibbonReel / AI Video Studio（中文说明）
+# 影轴 · RibbonReel（中文说明）
 
-[![Version](https://img.shields.io/badge/version-v1.0.74-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.86-blue)](./CHANGELOG.md)
 [![Desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows%20%7C%20Linux-2496ED)](https://ribbonreel.com/zh/)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -9,20 +9,20 @@
 
 **把零 Python、免 Docker、纯 Go 原生桌面 AI 视频制片与自动剪辑流水线装进自己的电脑。**
 
-RibbonReel（中国区产品名 AI Video Studio）是一款原生运行在本机上的商业视频制片台与自动剪辑客户端，通过 16 个原生 Streamable HTTP MCP 工具接入你常用的 AI 客户端（T3 Code、Orca、Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen 等），配合桌面审片工作台完成从剧本、定妆、分镜、渲染、粗剪、字幕混音到 11 平台交付的全过程。
+**影轴（RibbonReel）**是一款原生运行在本机上的商业视频制片台与自动剪辑客户端，通过 16 个原生 Streamable HTTP MCP 工具接入你常用的 AI 客户端（T3 Code、Orca、Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen 等），配合桌面审片工作台完成从剧本、定妆、分镜、渲染、粗剪、字幕混音到 11 平台交付的全过程。
 
 - **自带官方 API Key（BYOK），零抽成**：本机客户端直连各厂商官方接口，不转卖算力点数；纯实拍自动粗剪、2.5D 动态漫与 12 语种出海重渲均为 ¥0 视频费。
 - **免 Docker、免独立显卡、零 Python 纯 Go 原生内核**：内置 `whisper-cli` 与 `ggml-base-q5_1.bin` 语音模型、独立 FFmpeg 子进程、Typst 与 Noto CJK 字体，8GB 内存轻薄本即可流畅运行。
 - **数据留在本地，默认仅本机监听**：默认绑定 `127.0.0.1:8790`（需要局域网手机扫码看台时可在桌面审片台内手动开启），剧本、分镜、实拍原片与 AES-256-GCM 加密后的 API Key 全部留在你电脑本地数据目录；单条/单集基础创作与 1080p 无水印导出永久免费。
 
-> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管公开 AI 导演 Skill（[`kit/SKILL.md`](./kit/SKILL.md)）、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。当前版本：`v1.0.74`。
+> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管公开 AI 导演 Skill（[`kit/SKILL.md`](./kit/SKILL.md)）、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。当前版本：`v1.0.86`。
 
 ---
 
 ## 3 分钟装好（原生桌面客户端）
 
 ### 第一步：安装并启动桌面客户端
-从 [ribbonreel.com/zh/](https://ribbonreel.com/zh/) 下载并打开 **RibbonReel（AI Video Studio）原生桌面客户端**（支持 macOS / Windows / Linux），无需安装 Docker 或配置 Python 环境。启动后自动拉起本地 `http://127.0.0.1:8790` 服务并打开审片工作台。
+从 [ribbonreel.com/zh/](https://ribbonreel.com/zh/) 下载并打开 **影轴（RibbonReel）原生桌面客户端**（支持 macOS / Windows / Linux），无需安装 Docker 或配置 Python 环境。启动后自动拉起本地 `http://127.0.0.1:8790` 服务并打开审片工作台。
 
 ### 第二步：一键接入本机 AI 客户端（MCP + Director Skill）
 在桌面客户端内点击「接入 AI 客户端」，或在终端运行一条命令自动为本机已安装的 **T3 Code、Orca、Windsurf、Claude Code、Codex、Cursor、Antigravity、Gemini CLI、WorkBuddy、千问 Qwen、Trae** 写入 Streamable HTTP MCP 配置与 `SKILL.md`：

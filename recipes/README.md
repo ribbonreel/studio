@@ -10,7 +10,7 @@ Each linked recipe file includes ready-to-use **English** and **Chinese** prompt
 
 1. **Check the input type**:
    - **Text-only**: Replace the `[bracketed placeholders]` with your topic or script and send directly to your AI client.
-   - **Text + local footage**: Drop raw footage (`.mp4/.mov/.mkv/.webm/.m4v`), reference clips, product photos, or custom audio into `./inbox/` in your RibbonReel install folder (mounted read-only at `/data/inbox/<filename>` inside the container), then send the prompt.
+   - **Text + local footage**: Point your AI client directly at raw footage (`.mp4/.mov/.mkv/.webm/.m4v`), reference clips, product photos, or custom audio anywhere on your disk (native desktop zero-copy direct read, or optional `inbox/` drop folder), then send the prompt.
 2. **Preview anchors & cost forecast before rendering video**: RibbonReel generates character/product plates and keyframes first and presents an upfront cost estimate (`billing_ledger`) before any paid video generation starts. Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
 3. **Surgical single-shot fixes**: Every shot card in the local Web Console (`http://127.0.0.1:8790`) has a one-click copy reference so revising one line or framing rerenders only that single shot.
 

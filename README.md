@@ -1,6 +1,6 @@
 # RibbonReel
 
-[![Version](https://img.shields.io/badge/version-v1.0.74-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.86-blue)](./CHANGELOG.md)
 [![Desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows%20%7C%20Linux-2496ED)](https://ribbonreel.com/)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -15,7 +15,7 @@ RibbonReel runs natively on your own computer (`http://127.0.0.1:8790` by defaul
 - **Zero API markup (BYOK)**: Calls your own official vendor APIs directly (Google Gemini/Vertex, OpenAI, fal.ai, ElevenLabs, MiniMax, Kling, DeepSeek, Alibaba DashScope, Volcengine, or any OpenAI-compatible gateway). Raw-footage rough cuts, 2.5D motion comics, A/B opening hooks, and 12-language localization incur **$0 video-rendering API cost**.
 - **100% local data & localhost-first**: Binds `127.0.0.1:8790` by default with a locally generated 48-hex `STUDIO_API_TOKEN`, scoped `inbox/` & `outputs/` directories, and AES-256-GCM encrypted `secrets.enc`. Completed projects and watermark-free `deliverable.zip` exports are never locked behind a recurring fee.
 
-> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the AI director skills ([`kit/SKILL.md`](./kit/SKILL.md)), 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking (Current release: `v1.0.74`).
+> **About this repository**: [`ribbonreel/studio`](https://github.com/ribbonreel/studio) is the official public companion repository for RibbonReel, hosting the AI director skills ([`kit/SKILL.md`](./kit/SKILL.md)), 10-vertical prompt recipes, security & offline-fallback architecture docs, third-party & FFmpeg GPLv2 compliance notices, and public issue tracking (Current release: `v1.0.86`).
 
 ---
 
