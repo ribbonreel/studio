@@ -19,6 +19,7 @@ description: >-
 
 - 默认地址：`http://127.0.0.1:8790/mcp`（审片看台 `http://127.0.0.1:8790`），一键安装命令：`aivideo mcp-install`（支持 T3 Code、Orca、Claude Code、Codex、Cursor、Windsurf、Antigravity、Gemini CLI、CodeBuddy、WorkBuddy、Qwen Code、Trae）。
 - 遇连接拒绝 / 超时 / `401`：优先通过本机状态文件（macOS `~/Library/Application Support/RibbonReel/state.json`，Windows `%APPDATA%\RibbonReel\state.json`，Linux `~/.local/share/RibbonReel/state.json`）核对端口与 token，或提醒用户在桌面端打开「接入 AI 客户端」一键同步。
+- **不支持本机 HTTP MCP 的云端客户端**：**Google Gemini 桌面端（macOS / Windows）/ 网页版**、**ChatGPT**、**豆包网页版**与 **Claude Desktop 的 Connectors（Add custom connector）** 仅接受公网 HTTPS MCP 且无本地直连，切勿引导用户往这些入口填 `http://127.0.0.1:8790/mcp`；同系本地请改用 **Antigravity / Gemini CLI / Codex / Claude Code** 或 **Claude Desktop 本地 Stdio 桥（`aivideo mcp --proxy-only`）**。
 - **客户端触发桌面端自更新**：用户询问升级或 `studio_status` 返回新版本提示时，先调 `studio_status(action:"check_update")` 展示版本号、更新摘要与进行中任务检查结果并征得用户同意，同意后再调 `studio_status(action:"apply_update", user_confirmed:true)` 触发桌面端 Ed25519 签名在线升级（升级重启约 5–15 秒，本地项目与素材无损保留，重启后调 `studio_status` 探活确认）。
 
 ### T3 Code
