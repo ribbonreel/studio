@@ -1,6 +1,6 @@
 # 影轴 · RibbonReel（中文说明）
 
-[![Version](https://img.shields.io/badge/version-v1.0.87-blue)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v1.0.90-blue)](./CHANGELOG.md)
 [![Desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows%20%7C%20Linux-2496ED)](https://ribbonreel.com/zh/)
 [![MCP](https://img.shields.io/badge/MCP-16%20Tools-10B981)](./kit/SKILL.md)
 [![Local-First](https://img.shields.io/badge/Privacy-Local--First%20BYOK-111827)](./SECURITY.md)
@@ -15,7 +15,7 @@
 - **免 Docker、免独立显卡、零 Python 纯 Go 原生内核**：内置 `whisper-cli` 与 `ggml-base-q5_1.bin` 语音模型、独立 FFmpeg 子进程、Typst 与 Noto CJK 字体，8GB 内存轻薄本即可流畅运行。
 - **数据留在本地，默认仅本机监听**：默认绑定 `127.0.0.1:8790`（需要局域网手机扫码看台时可在桌面审片台内手动开启），剧本、分镜、实拍原片与 AES-256-GCM 加密后的 API Key 全部留在你电脑本地数据目录；单条/单集基础创作与 1080p 无水印导出永久免费。
 
-> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管公开 AI 导演 Skill（[`kit/SKILL.md`](./kit/SKILL.md)）、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。当前版本：`v1.0.87`。
+> **关于本仓库**：本仓库（[`ribbonreel/studio`](https://github.com/ribbonreel/studio)）托管公开 AI 导演 Skill（[`kit/SKILL.md`](./kit/SKILL.md)）、10 类赛道一句话菜谱、安全架构文档、第三方开源与 FFmpeg GPLv2 合规声明以及公开问题追踪。当前版本：`v1.0.90`。
 
 ---
 

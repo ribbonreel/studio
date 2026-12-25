@@ -9,6 +9,14 @@ Upgrade safely without losing projects, assets, or encrypted keys:
 
 ---
 
+## v1.0.90 (2026-12-25)
+
+- **Trial/Community License Refresh & Browser One-Click Desktop Update**: Fixed license status refresh for active 7-day Pro Trial and Community devices (eliminating false `invalid_license_key` errors) and exposed one-click signed desktop self-update directly inside external browser console tabs whenever the native desktop tray runtime is connected.
+- **AI Client-Native Orchestration & Live MCP Resources**: Added zero-disk-write live MCP resource catalogs (`studio://capabilities/active`, `studio://catalog/styles`, `studio://catalog/editing-craft`) and wave-concurrent asset imports (`include_preview: false`) that return non-blocking milestones mid-batch while enforcing stage-completion review gates (`N5`/`N6`), plus zero-copy original-path media imports (`storage_mode: "auto"`).
+- **Visual Quality, Audio & Subtitle Hardening**: Prioritized rich visual media over plain text cards for picture-in-picture overlays, enforced licensed/CC0 BGM catalog & web discovery ahead of unrequested synthetic audio, decoupled zero-headcount voice-over narration from native video speech to prevent duplicate burned-in subtitles, enforced multi-frame visual audits on direct video renders, and deduplicated character close-up/frontal plate labels.
+- **Transactional Storyboard Mutations**: Hardened dynamic shot insert, split, merge, reorder, and snapshot restore workflows with transactional sequence consistency, turn-index caption remapping, and safe partial recompile boundaries.
+- **Desktop Runtime Diet & Idle Memory Suspension**: Switched bundled media tools to a lean pure-GPLv2 FFmpeg 9.1 build with on-demand Whisper alignment model downloads (over 120 MB smaller installer footprint), single-compressed embedded Web Console assets, splash-first startup, zero-wakeup idle SSE/queue standby, and automatic tray WebView memory suspension.
+
 ## v1.0.72 (2026-12-23)
 
 - **Native Desktop Architecture Cleanup**: Retired legacy container deployment kits and shell installers in favor of the standalone native desktop runtime (`127.0.0.1:8790` + `aivideo mcp-install`), simplifying setup and eliminating container daemon requirements.

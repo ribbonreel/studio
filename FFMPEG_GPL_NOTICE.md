@@ -8,7 +8,7 @@ Exact version output and `./configure` build flags of the FFmpeg binary shipped 
 
 - **Desktop installers (macOS `.dmg`/`.app` & Windows `.exe`/`.msi`)**:
   - macOS: `RibbonReel.app/Contents/Resources/licenses/ffmpeg/VERSION.txt` & `BUILD_FLAGS.txt`
-  - Windows: `<InstallDir>\resources\licenses\ffmpeg\VERSION.txt` & `BUILD_FLAGS.txt`
+  - Windows: `<InstallDir>\licenses\ffmpeg\VERSION.txt` & `BUILD_FLAGS.txt` (or `<InstallDir>\resources\licenses\ffmpeg\`)
 
 ## 2. License Terms
 
