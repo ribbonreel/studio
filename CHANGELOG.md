@@ -9,6 +9,13 @@ Upgrade safely without losing projects, assets, or encrypted keys:
 
 ---
 
+## v1.0.92 (2026-12-29)
+
+- **Sub-Pixel Smooth 2.5D Motion & Micro-Push**: Replaced even-integer frame scaling in local 2.5D motion rendering and timeline micro-push with sub-pixel perspective interpolation to eliminate frame jitter and vibration during playback, while preserving intentional locked-tripod static object shots without false frozen-frame rejections.
+- **Clean Retimed BGM Endings & Accurate Shot Audio**: Background music now fades out smoothly within the finished video's duration without abrupt end-of-file truncation, and ambient sound descriptions no longer trigger unwanted whoosh effects at shot transitions.
+- **Crisper Editorial Captions & Unified Overlay Safe-Zone Checks**: Upgraded silent/editorial caption legibility (stronger preset-inherited font weight, size, dark outline, and per-cue measured bright-background scrims) with clause-aware CJK wrapping, and unified actual graphic layer bounds across the compositor and subtitle collision checks.
+- **Clearer Review Room Completion State & Asset Audit Summaries**: Cleared stale delivery step spinners and active AI-writing indicators immediately once master delivery finishes, and preserved candidate status and failure reasons inside compacted MCP asset-import summaries.
+
 ## v1.0.91 (2026-12-29)
 
 - **Unified Global Creator Habits & 4-Stage Optional Rules**: Consolidated global, series, and per-project creator habits (aspect ratio, subtitles, speech/accent policy, BGM mode, voice cleanup, locked brand spellings, banned terms, and one-line creative habits) with full bilingual EN/ZH UI, one-click per-project isolation, strict fail-closed config reads, and single-round cache freshness sync.
