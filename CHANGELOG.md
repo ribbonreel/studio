@@ -9,6 +9,11 @@ Upgrade safely without losing projects, assets, or encrypted keys:
 
 ---
 
+## v1.0.93 (2026-12-29)
+
+- **Zero-Key Project Directing Brief & Dry-Run Script Critique**: Added the read-only project MCP resource `studio://project/{id}/directing-brief` so AI clients running in 0-Key `client_direct` mode can pull duration-scaled pacing budgets, core creative tension, aspect-adjusted spoken clause targets, and active creator rules for any bound taste card without configuring a separate text-model API key. Extended `shot_manage(dry_run: true)` with deterministic opening-hook duration and spoken clause-length checks aligned to the bound taste card, and updated commercial prompt-preview errors to guide clients straight to the project directing brief.
+- **Noise-Floor Audio Cut Guard & Smooth Location Ambience Crossfades**: Aligned cut-boundary ambience-cliff checks with the studio's `-55 dBFS` silence floor so quiet silence-to-noise-floor cuts no longer falsely block pre-compose delivery while true audible ambience/music cliffs remain caught, and added smooth crossfades extending up to 0.15 seconds on each side of the cut across abutting multi-location room-tone ambience beds.
+
 ## v1.0.92 (2026-12-29)
 
 - **Sub-Pixel Smooth 2.5D Motion & Micro-Push**: Replaced even-integer frame scaling in local 2.5D motion rendering and timeline micro-push with sub-pixel perspective interpolation to eliminate frame jitter and vibration during playback, while preserving intentional locked-tripod static object shots without false frozen-frame rejections.

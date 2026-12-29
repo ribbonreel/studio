@@ -28,7 +28,7 @@ description: >-
 - **风格习惯沉淀 / 频道模板 / 看台批注返修** → 读 [`references/05-habits-and-self-evolution.md`](./references/05-habits-and-self-evolution.md)
 - **自由创意沙盒 / Direct 原子直驱 / 0-GPU 拼板切格抽帧** → 读 [`references/06-direct-capabilities-and-dialects.md`](./references/06-direct-capabilities-and-dialects.md) + 拉取 `direct_creative_sandbox`
 - **波次并发生图 / 子代理扇出 / `/goal` `/side` `/boost` `/swarm` 分工** → 读 [`references/07-client-native-orchestration.md`](./references/07-client-native-orchestration.md)
-- **选题简报 / 编剧改稿 / 选卡验收** → 读 [`references/08-creative-brief-and-screenwriting.md`](./references/08-creative-brief-and-screenwriting.md) + `studio://catalog/styles`
+- **选题简报 / 编剧改稿 / 0-Key 导演简报** → `project_manage(configure, config:{taste_card_id})` → 读 `studio://project/{id}/directing-brief` + [`references/08-creative-brief-and-screenwriting.md`](./references/08-creative-brief-and-screenwriting.md) + `studio://catalog/styles`
 
 ---
 
@@ -49,7 +49,7 @@ description: >-
 ## 3. 统一 5 步闭环 & ADK 3-Loop Maker-Checker
 
 ### Unified 5-Step Director Loop
-1. **意图简报与参考调研**：先定一页简报与卡片选舍（见 `references/08`），按需审文再进分镜；`project_manage(create | hunt_visuals | compile_research_doc)`；参考学节奏在独立临时项目跑 `reference_remake(decompose)`。
+1. **意图简报与 0-Key 导演简报**：先定一页简报与选舍（`references/08`），`project_manage(create|configure, config:{taste_card_id})` 后读 `studio://project/{id}/directing-brief` 取按时长缩放的节奏/对白/视听预算（免 `text_gen` Key）；参考学节奏在独立临时项目跑 `reference_remake(decompose)`。
 2. **分镜批量预检与遥测自审**：`shot_manage(action:"update", shots:[...], dry_run:true, strict:true)`，核对 `directing_telemetry` 与 `reference_rhythm_deviation`，结构化写入 `audio.sfx_spots` 与转场后再提交。
 3. **波次生图与视觉核验**：每波刷新一次 `export_image_briefs`，按 `waves[][]` 顺序先清 `budget.next_wave_required_ids`，关注 `duplicate_assets` 同哈希告警并逐图提交 `client_visual_audit`。
 4. **音频与非破坏时间线装配**：真曲 BGM 按红线 9 入库，经 `edit_timeline(patch | macro | preview)` 0-GPU 打磨并复核 `edit_metadata`。

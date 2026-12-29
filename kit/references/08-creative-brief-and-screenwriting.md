@@ -93,11 +93,21 @@
 
 ---
 
-## 6. 品味卡防误用（选/舍声明）与参考片反证记录
+## 6. 品味卡防误用（选/舍声明）、0-Key 客户端导演简报闭环与参考片反证记录
 
+### 6.1 0-Key 编剧与确定性自审闭环（免 `text_gen` API Key · 商业版可用）
+在商业版（`text_gen=client_direct`）下无需配置云端 `text_gen` Key，也无需、且不会暴露内置原始提示词正文（`prompts_preview` 关闭、`prompts_get` 仅返回元数据与指引）；AI 客户端统一按以下三步闭环获得项目定制导演简报与实时确定性审稿反馈：
+
+1. **选卡与显式绑定**：先读公开目录 `studio://catalog/styles` 对比每张卡的 `viewer_outcome_zh`、`verify_question_zh`、`misread_pitfall_zh`、`min_twists_per_60s` 与基础节奏指标；确认选/舍声明后，通过 `project_manage(action:"create"|"configure", project_id, config:{taste_card_id:"<card_id>", target_duration_sec:..., aspect_ratio:"9:16"|"16:9"})` **显式绑定**风格卡（后端绝不凭项目名或简报自由文本猜测卡片）。
+2. **读取项目定制导演简报**：调用只读 MCP Resource `studio://project/{id}/directing-brief`（商业版与开发版均开放、零落盘写副作用）：
+   - 若尚未绑定风格卡，返回 `taste_card_bound: false` 与明确的 `next_action` 指引；
+   - 绑定后返回按项目 `target_duration_sec` 与 `aspect_ratio` 等比缩放的 6 维导演简报：`creative_anchor`（核心张力/承诺/原则/反模式）、`pacing_budget`（缩放后 `beats_min`/`beats_max`、首镜钩子、中位镜长、CPM、特写占比、缩放后 `min_twists_for_duration` 及已叠加的 Series/`reference_decompose` 显式节奏覆盖）、`story_arc`、`dialogue_and_voice`（画幅感知的 `max_chars_per_clause` 与语速范围）、`performance_and_camera`、`audio_and_packaging`、`creator_governance`（生效的 `locked_terms`/`banned_terms` 与 `story` 导演叮嘱）、`materials_count` 与 `authoring_checklist`。
+3. **实时确定性审稿循环**：写完分镜草稿后，先批量跑 `shot_manage(action:"update", project_id, shots:[...], dry_run:true)`（零写库），即时核对后端确定性节奏与对白诊断（`opening_hook_too_long` 首镜过长预警、`dialogue_clause_too_long` 单句超字数断句预警、语速 CPS/单调性、景别连撞、时长节拍器、无动机转场与空间几何门禁）；逐条修补命中镜头后再正式提交落库。
+
+### 6.2 品味卡防误用与参考片反证记录
 1. **读取公开元数据**：调用 `studio://catalog/styles` 查看每张卡的 `viewer_outcome_zh`（观看结果参考）、`verify_question_zh`（示例核查问题，须按简报适配且首看前不提示观众）、`misread_pitfall_zh`（常见误判）与 `min_twists_per_60s`（`0` 表示无强制反转配额）。`viewer_outcome_zh` 仅作创作参考，不代表平台热度或自动分流规则。
 2. **强制写清「选/舍声明」**：选用任何品味卡前，在一页简报写明「**借用哪几条、舍弃哪几条及原因**」。例如普通租住不照搬低预算爆改的「改造前后/花费清单」前提；雨声白噪音不照搬切割触感 ASMR 的操作步骤。绝不为贴合样片虚构事实。
-3. **取消跨类型强塞反转**：对 `min_twists_per_60s == 0` 的非剧情/氛围/教学/纪实/跟练类卡片（或尚无匹配卡片的新形式），只按简报的观众结果与段落任务组织节奏，绝不强行编造冲突或反转。
+3. **取消跨类型强塞反转**：对 `min_twists_per_60s == 0` 的非剧情/氛围/教学/纪实/跟练类卡片（或尚无匹配卡片的新形式），`directing-brief` 的 `min_twists_for_duration` 恒为 `0`，只按简报的观众结果与段落任务组织节奏，绝不强行编造冲突或反转。
 4. **参考片学习必留反证**：参考片分析遵循 `Analyze != Bind`（在独立临时项目跑 `reference_remake(decompose)`，详见 [`references/04-zero-key-continuity-and-remake.md`](./04-zero-key-continuity-and-remake.md)），并把三栏分开记录：**实测事实**（出处/切点/镜长/画面事件）、**创作者解读**（观众第一判断与转变证据）、**迁移假设与失效反例**。仅有一条高播放样片时标为「单片观察」；至少经两条独立例子复核后再列为可迁移方法，严禁照搬原片台词、专名、标志道具或完整桥段。
 
 ---
