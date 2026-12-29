@@ -9,6 +9,14 @@ Upgrade safely without losing projects, assets, or encrypted keys:
 
 ---
 
+## v1.0.91 (2026-12-29)
+
+- **Unified Global Creator Habits & 4-Stage Optional Rules**: Consolidated global, series, and per-project creator habits (aspect ratio, subtitles, speech/accent policy, BGM mode, voice cleanup, locked brand spellings, banned terms, and one-line creative habits) with full bilingual EN/ZH UI, one-click per-project isolation, strict fail-closed config reads, and single-round cache freshness sync.
+- **Cross-Genre 63 Taste Cards & Lean Screenwriting Reference**: Upgraded all 63 built-in taste cards with structured viewer-outcome and review metadata plus first-class zero-twist (`min_twists_per_60s: 0`) support across 12 formats with no mandatory twist quota (including ASMR, documentaries, tutorials, and micro-films), eliminated free-text title/genre card guessing in favor of explicit structured selection, and added the `08-creative-brief-and-screenwriting.md` director reference.
+- **90% Slimmer MCP Wire Payload & Google Gemini Desktop Onboarding**: Reduced MCP `tools/list` wire footprint by ~90% (under 64 KB total), added compact paginated image-brief resources with compiler warnings, and shipped a guided 4-step Local MCP & Skill setup flow for Google Gemini Desktop alongside improved Codex Desktop detection and OS-aware tray locale sync.
+- **15s Presenter Capture, Lightbox Carousel & Multicam Animatic**: Added a two-step 15-second presenter video capture flow with ephemeral LAN mobile QR capture, prev/next keyboard carousel navigation in the image lightbox, and EditPlan-aware multicam cutaway pacing in animatics.
+- **Stage-0/Stage-1 Shot Isolation & Reliability Hardening**: Hardened empty scene-plate lighting/prop isolation, single-subject headcount and reverse-angle anti-OTS isolation, session-correlated generation diagnostics, and desktop sidecar log retention.
+
 ## v1.0.90 (2026-12-25)
 
 - **Trial/Community License Refresh & Browser One-Click Desktop Update**: Fixed license status refresh for active 7-day Pro Trial and Community devices (eliminating false `invalid_license_key` errors) and exposed one-click signed desktop self-update directly inside external browser console tabs whenever the native desktop tray runtime is connected.

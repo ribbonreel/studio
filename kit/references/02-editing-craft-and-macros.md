@@ -37,9 +37,30 @@
 ```json
 {"op":"set_layer","layer":{"id":"pip_1","kind":"pip_image","layer_group":"above_subtitle","start_sec":2.0,"end_sec":6.0,"slot":"top_right_card","artifact_id":"<overlay_media_artifact_id>","corner_radius_px":24,"shadow":true,"ken_burns":"push_in","show_attribution":true,"attribution_text":"NASA / Public Domain"}}
 {"op":"set_layer","layer":{"id":"cutaway_1","kind":"still_cutaway","layer_group":"below_subtitle","start_sec":6.0,"end_sec":9.5,"slot":"fullscreen","artifact_id":"<overlay_media_artifact_id>","ken_burns":"push_in","blur_backdrop":true}}
-{"op":"set_layer","layer":{"id":"headline_1","kind":"typst_card","layer_group":"above_subtitle","start_sec":0.5,"end_sec":3.0,"slot":"top_banner","overlay_kind":"display_headline","title":"核心突破 +38%"}}
-{"op":"set_layer","layer":{"id":"broll_1","kind":"broll","layer_group":"below_subtitle","start_sec":10.0,"end_sec":13.5,"slot":"fullscreen","source_path":"..."}}
+{"op":"set_layer","layer":{"id":"headline_1","kind":"typst_card","layer_group":"above_subtitle","start_sec":0.5,"end_sec":3.0,"slot":"top_bar","overlay_kind":"display_headline","title":"核心突破 +38%"}}
+{"op":"set_layer","layer":{"id":"broll_1","kind":"broll","layer_group":"below_subtitle","start_sec":10.0,"end_sec":13.5,"slot":"fullscreen","artifact_id":"<video_clip_or_overlay_media_artifact_id>"}}
 {"op":"set_transition","shot_id":"S02","transition":"fade","transition_sec":0.35}
-{"op":"set_grade","grade_preset":"cinema_35mm"}
-{"op":"set_sfx_spot","sfx_spot":{"id":"whoosh_1","at_sec":2.0,"category":"whoosh","volume_db":-8}}
+{"op":"j_cut","shot_id":"S03","delta_sec":0.25}
+{"op":"set_grade","grade":{"preset":"cinema_35mm"}}
+{"op":"set_sfx_spot","sfx_spot":{"id":"whoosh_1","at_sec":2.0,"sfx_tag":"whoosh","gain_db":-8}}
+```
+
+## 5. Pre-Image Editorial Coverage（A-roll 主容器 × 0-GPU Cutaway 覆盖表）
+
+在锁死 `ShotIR` 和生成 Stage-1 关键帧**之前**，将「付费视频容器（6–9 个 5s 连续人声/叙事 A-roll）」与「最终视觉切点（15–30 个切点）」解耦规划，避免一比一死锁成 5s 等长幻灯片（合法 `continuous_take` 一镜到底除外，严禁一刀切高 CPM 硬编码）：
+
+| 时间轴窗口 | 底层音画容器（付费 A-roll） | 0-GPU 视觉切点覆盖（不新增视频费） | 实现原语 |
+| :--- | :--- | :--- | :--- |
+| `0.0–5.0s` | `S01`（5s 连续开场对白/动作） | `0.5–2.2s` 极简大字角标 + `2.6–4.0s` 关键道具特写切出（`1.4s`） | `typst_card`（`display_headline`）+ `still_cutaway`（复用 Stage-0 `prop_plate`） |
+| `5.0–10.0s` | `S02`（5s 连续口播/叙事） | `7.2s` 原片原地切分 + 后半段 118% 眼线推进 + `0.30s` L-Cut 声音垫入 | `split_segment` + `set_punch_in`（`punch_in_scale:1.18`）+ `l_cut` |
+| `10.0–15.0s` | `S03`（5s 连续解释/反应） | `11.0–12.6s` 动态推镜细节切出（`1.6s`）+ `13.2–14.5s` B-roll 实拍覆盖（`1.3s`） | `still_cutaway`（`ken_burns:"push_in"`）/ `media_generate(kind:"transform", transform:{"operation":"extract_frame",...})` + `broll` + `j_cut` |
+
+对应 `edit_timeline(action:"patch")` 最小增量操作示例（单条 5s 容器产出 3–4 个视觉切点，且保持底层人声与字幕连续）：
+
+```json
+{"op":"set_layer","layer":{"id":"cutaway_prop_01","kind":"still_cutaway","layer_group":"below_subtitle","start_sec":2.6,"end_sec":4.0,"slot":"fullscreen","artifact_id":"<stage0_prop_or_keyframe_artifact_id>","ken_burns":"push_in","blur_backdrop":true}}
+{"op":"split_segment","shot_id":"S02","split_at_sec":2.2}
+{"op":"set_punch_in","segment_id":"S02_1","punch_in_scale":1.18,"punch_in_anchor_y":0.30}
+{"op":"l_cut","segment_id":"S02_1","delta_sec":0.30}
+{"op":"set_layer","layer":{"id":"broll_kb_03","kind":"broll","layer_group":"below_subtitle","start_sec":11.0,"end_sec":12.6,"slot":"fullscreen","artifact_id":"<still_ken_burns_or_broll_artifact_id>"}}
 ```

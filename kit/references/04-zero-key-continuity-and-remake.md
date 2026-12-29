@@ -9,15 +9,15 @@
 
 ## 2. Start-Strict 空间起手协议与 0-Key 连续性铁律
 
-### 2.1 场景先行空间建场（Scene-First Spatial Setup）
-- **生图前必须先建场**：在生成任何一张图片之前，先通过 `shot_manage(action:"update", strict:true)` 写齐每个镜头的空间定义：
+### 2.1 场景先行空间建场与批量预检（Scene-First Batch Setup）
+- **生图前必须先批量建场预检**：在生成任何一张图片之前，优先通过 `shot_manage(action:"update", strict:true, shots:[...], dry_run:true)` 对整批分镜做零落库空间 + 语速/配音可行性预检，确认零报错后再去掉 `dry_run` 原子提交（提交后自动通过 CAS 同步基线 `EditPlan` 分段）：
   - `stage` 世界 XZ 指南针坐标：`0=+Z 北`、`90=+X 东`、`180=-Z 南`、`270=-X 西`；填齐全部出镜演员 `(x, z)` + `facing_deg`、`camera` 机位与 `look_at`，室内/桌案戏至少声明 1 个核心 `fixture`（桌子、柜台、门窗等刚体/通道尺寸）。
   - 多镜人物场景的**每一镜**必须填写 ASCII `snake_case` `wall_orientation`（如 `north_window_wall` / `south_door_wall`；严禁留空、严禁中文名、严禁正反打复用同一墙面名）与 `eyeline_target`。
   - 始终在 `shot_manage` 传 `strict:true`，在画第一张图之前就清零所有 `stage_issues`。
-- **非人静态/科普/产品镜头豁免**：纯非人静物、科普图解、产品特写镜头须显式标注 `entity_kind:"object"`、`expected_headcount:0`，豁免人物 180° 轴线与跨镜人物在场连续性门禁。
+- **非人静态/科普/产品镜头与已导入原片豁免**：纯非人静物、科普图解、产品特写镜头须显式标注 `entity_kind:"object"`、`expected_headcount:0`，豁免人物 180° 轴线与跨镜人物在场连续性门禁；已通过 `import_shot_media` 导入实拍原片的镜头（`source_origin:"raw_capture"` / `is_ai_generated:false`）不进入 AI 生图清单与云端视频计费。
 
 ### 2.2 空景底图 → 主确立镜 → 衍生近景/反打（Empty Plate → Master → Close-ups）
-1. **每镜绘制前必刷新指引**：每次画图前先重新调 `import_asset_image(action:"export_image_briefs")`（商业版 `prompts_redacted:true` 仍返回完整空间坐标、缺失列表、`blocked_by`、`stage_issues`、`blocking_map_svg`、`forbidden_ref_paths` 与 `2x2 grid_groups`），先清 `blocked_by` 与 `stage_issues`，并**严守 `forbidden_ref_paths`**（反打镜绝不附加对墙底图或正打首帧）。
+1. **按波次刷新指引（严禁每画 1 张就重刷）**：在每一波次（Stage-0 独立底板波次 → 主确立镜波次 → 同墙/反打衍生波次）开始前调一次 `import_asset_image(action:"export_image_briefs")`（商业版 `prompts_redacted:true` 仍返回完整空间坐标、缺失列表、`blocked_by`、`stage_issues`、`blocking_map_svg`、`forbidden_ref_paths` 与 `2x2 grid_groups`），同一波次内互相无依赖的资产直接并发生成并逐张 `include_preview:false` 入库，先清 `blocked_by` 与 `stage_issues`，并**严守 `forbidden_ref_paths`**（反打镜绝不附加对墙底图或正打首帧）。
 2. **Stage-0 零人物空景底图 + 定妆照先于 Stage-1**：
    - 先生成并肉眼确认**零人物**空景 `scene_plate`（同一房间有 ≥2 个 `wall_orientation` / 反打镜头时，**每面墙必须各自独立一张空景图**；**严禁把含人物的分镜帧导入充当 `scene_plate`**，也绝不跨反打墙复用或把前墙门窗画进反打背景）。
    - 同步导入 `#D8D8D8` 棚拍 `character_plate`（严禁拿分镜图充当角色定妆照）；真人首遍锁脸若只有远景全身照，先补 1~3 张清晰近脸照导入为 `character_plate`（`target_key:"<role>:closeup"` / `":closeup_2"`），结合肉眼比对五官/眼镜/发型，绝不把 `facelock disabled` 当已验证。
@@ -32,6 +32,17 @@
   - `passed`：`true` / `false`（严禁用口头「看起来不错 / looks good」代替结构化核验）。
 - **Preflight 强门禁禁绕过**：进入付费视频渲染前必须跑通 `review_and_deliver(action:"preflight")`；**严禁绕过失败的 `preflight` 直接跳 `workflow_run(entry:"render")`**；改动镜头、底图或首尾帧后必须重跑 `preflight`。
 - **渲染后自审**：`vision_audit=client_direct` 时，渲染完成会在 `awaiting_review` 暂停并输出 `video_audit_sheet` 拼图；逐镜检查漂脸/口型冻结/穿帮并结合实音验收后，调 `workflow_run(review, decision:"approve")` 或 `decision:"revise", only_shots:["SXX"]`。
+
+### 2.4 分镜文本 ↔ 分镜图双向耦合、精准失效与原子回退（Text↔Image Rollback Loop）
+- **先看 `freshness_state` 与 `spec_digest`，绝不盲刷重绘**：`import_asset_image(action:"export_image_briefs")` 会为每项底图/关键帧输出确定性 `spec_digest`、`freshness_state`（`missing` / `stale_spec` / `stale_upstream` / `ready`）、`stale_reasons` 与 `upstream_digests`。
+  - 仅修改台词/旁白文本、字幕或时长不触碰视觉字段时，`spec_digest` 保持不变，既有关键帧维持 `ready`（零浪费重绘）；
+  - 修改镜头机位、舞台坐标、墙面朝向、角色外观/表情、道具或环境布光时，未锁定关键帧自动进入待重绘队列并标为 `stale_spec`（带新 `spec_digest`）；替换上游 Stage-0 底图时，下游依赖关键帧自动标为 `stale_upstream`。
+- **高风险文本+图联改前必打原子快照**：在修改已出图镜头的 `ShotIR` 视觉字段或替换 Stage-0 底图前，先调 `snapshot_manage(action:"create")` 保存原子检查点（同时锁定 `ShotIR`、活跃产物指针、Stage-0 资产表与 `shot_locks`）；若改稿导致连戏退化，直接调 `snapshot_manage(action:"restore")` 原子回退文本与活跃图绑定至 `freshness_state:"ready"`。
+- **按 `failure_origin` 精确分类并执行 `rollback_plan`**：审图不通过（`passed:false`）时，在 `client_visual_audit` 显式填写 `failure_origin` 与 `coupled_shots`，严格按返回的 `rollback_plan` 收口：
+  - `image_generation`：保持 `ShotIR` 与当前活跃图不变，按现行 `spec_digest` 重绘目标关键帧；
+  - `shot_text_conflict`：**严禁盲目硬刷重绘**；先 `snapshot_manage(create)` → `shot_manage(update)` 修正冲突分镜文本 → `export_image_briefs(only_shots)` 取新 `spec_digest`（`stale_spec`）→ 重绘受影响镜（或 `snapshot_manage(restore)` 回退）；
+  - `stage0_anchor_conflict`：先建快照 → 修正重导 Stage-0 底图 → 按 `rollback_plan.affected_shots` 重绘标为 `stale_upstream` 的下游关键帧；
+  - `cross_shot_continuity`：对照 `coupled_shots` + `same_wall_anchor_shot` / `reverse_counterpart_shot` 双向对齐（要么把已验视觉事实回写进 `ShotIR`，要么保持文本重绘目标镜）。
 
 ## 3. 参考片双模式：格式学习 vs 逐镜动作复刻（严禁绕开 Studio 直调厂商 API）
 
